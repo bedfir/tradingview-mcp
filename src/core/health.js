@@ -148,6 +148,7 @@ export async function uiState() {
       for (var i = 0; i < btns.length; i++) {
         var b = btns[i];
         if (b.offsetParent === null || b.offsetWidth < 15) continue;
+        if (/toast/i.test((b.getAttribute('data-name') || '') + ' ' + (b.className && b.className.toString ? b.className.toString() : ''))) continue;
         var text = b.textContent.trim();
         var aria = b.getAttribute('aria-label') || '';
         var dn = b.getAttribute('data-name') || '';
