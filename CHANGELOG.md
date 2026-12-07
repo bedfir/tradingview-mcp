@@ -6,6 +6,10 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ## [Unreleased]
 
+### Project
+
+- Prepared the repository for public release: package metadata (license, repository, bugs, engines >= 20), repository URLs point to this fork, upstream MIT copyright retained with fork attribution, community files (code of conduct, issue and pull request templates).
+
 ### Added
 
 - **Multi-symbol brief:** `chart_brief` (`tv brief ES1! NQ1! MES1! --timeframe D`) reads
