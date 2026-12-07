@@ -274,3 +274,68 @@ describe('layoutList() favorite flag', () => {
     assert.deepEqual(r.layouts.map(l => [l.name, l.favorite, l.url]), [['A', true, 'u1'], ['B', false, null]]);
   });
 });
+
+describe('layout resolution is strict (regressions from review)', () => {
+  const resolveVia = async (charts, target, favorite = true) => {
+    const calls = [];
+    const win = {
+      TradingViewApi: {
+        getSavedCharts: (cb) => cb(charts),
+        _loadChartService: { _changeFavoriteState: async (map, id) => { calls.push({ map, id }); } },
+      },
+    };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise, String }) };
+    try { return { result: await layoutFavorite({ name: target, favorite, _deps: deps }), calls }; }
+    catch (e) { return { error: e.message, calls }; }
+  };
+
+  it('refuses a target that is one layout ID and another layout exact name', async () => {
+    const charts = [{ id: 1, url: 'aaaaaaaa', name: 'bbbbbbbb' }, { id: 2, url: 'bbbbbbbb', name: 'Other' }];
+    const r = await resolveVia(charts, 'bbbbbbbb');
+    assert.match(r.error, /Ambiguous target/);
+    assert.equal(r.calls.length, 0);
+  });
+
+  it('does not fall back to a name containing a missing numeric ID', async () => {
+    const r = await resolveVia([{ id: 1, url: 'aaaaaaaa', name: 'Archive 999' }], '999');
+    assert.match(r.error, /not found/);
+    assert.equal(r.calls.length, 0);
+  });
+
+  it('refuses a partial name that matches several layouts, and accepts a unique one', async () => {
+    const charts = [{ id: 1, name: '01 PREP' }, { id: 2, name: '02 PREP LAB' }, { id: 3, name: '05 Journal' }];
+    const many = await resolveVia(charts, 'PREP');
+    assert.match(many.error, /ambiguous/i);
+    assert.equal(many.calls.length, 0);
+    const one = await resolveVia(charts, 'Journal');
+    assert.equal(one.result.layout_id, 3);
+  });
+
+  it('refuses two layouts with the same exact name', async () => {
+    const r = await resolveVia([{ id: 1, name: 'Unnamed' }, { id: 2, name: 'Unnamed' }], 'unnamed');
+    assert.match(r.error, /Several layouts are named/);
+  });
+
+  it('resolves a chart that only has chartId', async () => {
+    const r = await resolveVia([{ chartId: 123, name: 'Main' }], '123');
+    assert.equal(r.result.name, 'Main');
+  });
+
+  it('treats the string "false" as removing the favorite', async () => {
+    const r = await resolveVia([{ id: 1, name: 'A', favorite: true }], 'A', 'false');
+    assert.equal(r.result.action, 'unfavorited');
+    assert.equal(r.calls.length, 1);
+  });
+
+  it('layoutSwitch rejects an empty target instead of loading the first layout', async () => {
+    await assert.rejects(() => layoutSwitch({}), /name is required/);
+    await assert.rejects(() => layoutSwitch({ name: '   ' }), /name is required/);
+  });
+
+  it('layoutList keeps the numeric id and falls back to chartId', async () => {
+    const win = { TradingViewApi: { getSavedCharts: (cb) => cb([{ id: 7, name: 'A' }, { chartId: 8, name: 'B' }, { name: 'C' }]) } };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise }) };
+    const r = await layoutList({ _deps: deps });
+    assert.deepEqual(r.layouts.map(l => l.id), [7, 8, null]);
+  });
+});
