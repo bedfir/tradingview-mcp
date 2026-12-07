@@ -194,7 +194,10 @@ export async function layoutRename({ name, new_name, _deps } = {}) {
     `);
     const isCurrent = current && (current.id === wanted || current.name.toLowerCase() === wanted.toLowerCase());
     if (!isCurrent) {
-      await d.layoutSwitch({ name: wanted });
+      const switched = await d.layoutSwitch({ name: wanted });
+      // layoutSwitch may resolve a partial name to the real layout; wait for exactly that one.
+      const resolvedName = String(switched?.layout || '').toLowerCase();
+      const resolvedId = switched?.layout_id ? String(switched.layout_id) : '';
       let ready = false;
       for (let i = 0; i < 40 && !ready; i++) {
         await d.sleep(250);
@@ -202,7 +205,8 @@ export async function layoutRename({ name, new_name, _deps } = {}) {
           try {
             var m = window.TradingViewApi._saveChartService._chartWidgetCollection.metaInfo;
             var id = String(m.uid.value()), nm = String(m.name.value()).toLowerCase();
-            return id === ${safeString(wanted)} || nm === ${safeString(wanted.toLowerCase())} || nm.indexOf(${safeString(wanted.toLowerCase())}) !== -1;
+            var rid = ${safeString(resolvedId)}, rnm = ${safeString(resolvedName)};
+            return id === ${safeString(wanted)} || nm === ${safeString(wanted.toLowerCase())} || (rid !== '' && id === rid) || (rnm !== '' && nm === rnm);
           } catch (e) { return false; }
         })()`);
       }
@@ -227,8 +231,9 @@ export async function layoutRename({ name, new_name, _deps } = {}) {
         var tries = 0;
         var iv = setInterval(function() {
           tries++;
-          var cur = String(meta.name.value());
-          var saved = !svc.hasChanges();
+          var cur, saved;
+          try { cur = String(meta.name.value()); saved = !svc.hasChanges(); }
+          catch (err) { clearInterval(iv); resolve({ success: false, layout_id: id, previous_name: previous, error: 'Save check failed: ' + err.message }); return; }
           if (cur === target && saved) { clearInterval(iv); resolve({ success: true, layout_id: id, previous_name: previous, name: cur }); }
           else if (tries >= 40) {
             clearInterval(iv);

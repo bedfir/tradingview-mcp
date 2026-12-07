@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 const serverPath = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'server.js');
 
-const tomlString = (s) => `'${s.replace(/'/g, "''")}'`; // TOML literal string: no escaping needed for backslashes
+// TOML basic string: backslashes and double quotes must be escaped (literal strings cannot hold an apostrophe).
+const tomlString = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
 const configs = {
   claude: {

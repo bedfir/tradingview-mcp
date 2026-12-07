@@ -5,6 +5,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { layoutRename } from '../src/core/ui.js';
 
 const ok = { success: true, layout_id: '1', previous_name: 'Old', name: 'New' };
@@ -75,5 +76,54 @@ describe('layoutRename() — behaviour', () => {
   it('surfaces failures reported by TradingView', async () => {
     const { deps } = makeDeps({ renameResult: { success: false, error: 'Rename did not complete (name is "Old")' } });
     await assert.rejects(() => layoutRename({ new_name: 'New', _deps: deps }), /Rename did not complete/);
+  });
+});
+
+describe('layoutRename() - injected scripts (executed in a vm)', () => {
+  const makeWindow = (name, id, svcExtra = {}) => ({
+    TradingViewApi: {
+      _saveChartService: {
+        _chartWidgetCollection: { metaInfo: { uid: { value: () => id }, name: { value: () => name } } },
+        hasChanges: () => false,
+        ...svcExtra,
+      },
+    },
+  });
+
+  it('does not treat a longer layout name as the requested one', async () => {
+    const scripts = [];
+    let call = 0;
+    const deps = {
+      sleep: async () => {},
+      layoutSwitch: async () => ({ success: true, layout: 'Other layout', layout_id: '77' }),
+      evaluate: async (script) => {
+        if (script.includes('return { id:')) return { id: '10', name: 'Active layout' };
+        scripts.push(script);
+        // The old layout is still active for the first 3 polls, then the target loads.
+        const active = ++call <= 3 ? { name: 'Other layout - archive', id: '5' } : { name: 'Other layout', id: '77' };
+        return vm.runInNewContext(script, { window: makeWindow(active.name, active.id) });
+      },
+      evaluateAsync: async () => ({ success: true, layout_id: '77', previous_name: 'Other layout', name: 'New' }),
+    };
+    await layoutRename({ name: 'Other layout', new_name: 'New', _deps: deps });
+    assert.equal(scripts.length, 4, 'must keep polling while the longer-named layout is active');
+  });
+
+  it('reports a failure instead of hanging when the save service throws', async () => {
+    let script = '';
+    const deps = {
+      sleep: async () => {},
+      layoutSwitch: async () => ({ success: true }),
+      evaluate: async () => ({ id: '10', name: 'Active layout' }),
+      evaluateAsync: async (s) => { script = s; return { success: true }; },
+    };
+    await layoutRename({ new_name: 'New', _deps: deps });
+    const win = makeWindow('Old', '10', {
+      getRenameController: () => ({ _doSaveCurrentLayout: () => {} }),
+      hasChanges: () => { throw new Error('boom'); },
+    });
+    const result = await vm.runInNewContext(script, { window: win, setInterval, clearInterval, setTimeout, Promise, String });
+    assert.equal(result.success, false);
+    assert.match(result.error, /Save check failed: boom/);
   });
 });
