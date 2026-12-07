@@ -36,6 +36,14 @@ export function registerUiTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
+  server.tool('layout_rename', 'Rename a saved chart layout and save it. Renames the active layout, or the one given by name/ID (switches to it first).', {
+    new_name: z.string().min(1).max(120).describe('New layout name'),
+    name: z.string().optional().describe('Name or ID of the layout to rename (default: the active layout)'),
+  }, async ({ new_name, name }) => {
+    try { return jsonResult(await core.layoutRename({ name, new_name })); }
+    catch (err) { return jsonResult({ success: false, error: err.message }, true); }
+  });
+
   server.tool('ui_keyboard', 'Press keyboard keys or shortcuts (e.g., Enter, Escape, Alt+S, Ctrl+Z)', {
     key: z.string().describe('Key to press (e.g., "Enter", "Escape", "Tab", "a", "ArrowUp")'),
     modifiers: z.array(z.enum(['ctrl', 'alt', 'shift', 'meta'])).optional().describe('Modifier keys to hold (e.g., ["ctrl", "shift"])'),
