@@ -38,3 +38,9 @@ Porting the `replay_*` tools means mapping each call above and testing start / s
 ## Status
 
 `tv_ui_state` no longer reports an error for the replay section; it reports `{ api: "lazy", loaded: false }` instead.
+
+## Layout switching and cloning (verified live, Dec 2026)
+
+- `window.TradingViewApi.loadChartFromServer(x)` forwards `x` to `_loadChartService.loadChart(x)`, which reads `x.url`. It must receive the saved-chart **object** from `getSavedCharts`; passing an ID (as older code did) silently loads nothing. `layoutSwitch` now resolves the object (by numeric id, short url id, exact name, then partial name).
+- `_saveChartService.getSaveAsController()._doCloneCurrentLayout(name)` clones the active layout without a dialog; the copy becomes active.
+- There is no public delete API. `_saveLoad.backend.removeChart(shortUrlId)` posts to `charts/delete/` and needs the short id (`url`), not the numeric one (HTTP 400). It is intentionally not exposed as a tool.

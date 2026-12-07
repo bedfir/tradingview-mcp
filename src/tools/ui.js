@@ -44,6 +44,14 @@ export function registerUiTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
+  server.tool('layout_clone', 'Duplicate a chart layout under a new name (no dialog). Clones the active layout, or the one given by name/ID (switches to it first). The copy becomes the active layout; the source is left unchanged.', {
+    new_name: z.string().min(1).max(120).describe('Name of the new layout (the copy)'),
+    name: z.string().optional().describe('Name or ID of the layout to clone (default: the active layout)'),
+  }, async ({ new_name, name }) => {
+    try { return jsonResult(await core.layoutClone({ name, new_name })); }
+    catch (err) { return jsonResult({ success: false, error: err.message }, true); }
+  });
+
   server.tool('ui_keyboard', 'Press keyboard keys or shortcuts (e.g., Enter, Escape, Alt+S, Ctrl+Z)', {
     key: z.string().describe('Key to press (e.g., "Enter", "Escape", "Tab", "a", "ArrowUp")'),
     modifiers: z.array(z.enum(['ctrl', 'alt', 'shift', 'meta'])).optional().describe('Modifier keys to hold (e.g., ["ctrl", "shift"])'),
