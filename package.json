@@ -2,6 +2,20 @@
   "name": "tradingview-mcp",
   "version": "1.1.0",
   "description": "MCP bridge for TradingView Desktop via Chrome DevTools Protocol",
+  "license": "MIT",
+  "author": "bedfir",
+  "homepage": "https://github.com/bedfir/tradingview-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bedfir/tradingview-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bedfir/tradingview-mcp/issues"
+  },
+  "keywords": ["mcp", "model-context-protocol", "tradingview", "pine-script", "cdp", "claude"],
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "main": "src/server.js",
   "bin": {
