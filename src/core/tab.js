@@ -13,7 +13,29 @@ import CDP from 'chrome-remote-interface';
 import { getClient, reconnectTo, CDP_HOST, CDP_PORT } from '../connection.js';
 
 /**
- * List all open chart tabs (CDP page targets).
+ * Parse the text of a shell tab, e.g. "MES1!▼ 7,237.00−0.86%/ 00 Macro / Contexte",
+ * into { symbol, layout }. The layout name follows the "%/ " that ends the price
+ * change and may itself contain "/". Returns nulls when the text has another shape.
+ */
+export function parseShellTab(text) {
+  const raw = String(text || '').trim();
+  const m = raw.match(/^(.+?)\s*[▼▲]?\s*[\d.,]+\s*[−+-]\s*[\d.,]+%\s*\/\s*(.+)$/u);
+  if (!m) return { symbol: null, layout: null, raw };
+  return { symbol: m[1].trim() || null, layout: m[2].trim() || null, raw };
+}
+
+/** Read the tab bar of the Electron shell: [{ index, active, symbol, layout, raw }]. */
+async function readShellTabs() {
+  return withShell((evalIn) => evalIn(`
+    [].slice.call(document.querySelectorAll('.tabs-container .tab')).map(function(t, i) {
+      return { index: i, active: /(^|\\s)active(\\s|$)/.test(String(t.className)), text: (t.textContent || '').trim() };
+    })
+  `));
+}
+
+/**
+ * List all open chart tabs (CDP page targets), enriched with the active flag,
+ * symbol and layout name read from the shell tab bar when it can be matched.
  */
 export async function list() {
   const resp = await fetch(`http://${CDP_HOST}:${CDP_PORT}/json/list`);
@@ -32,7 +54,23 @@ export async function list() {
       is_chart: /tradingview\.com\/chart/i.test(t.url),
     }));
 
-  return { success: true, tab_count: tabs.length, tabs };
+  // Enrich from the shell tab bar. Shell order matches target order in practice, but only
+  // merge when the counts agree; otherwise leave the basic list untouched.
+  let activeIndex = null;
+  try {
+    const shell = (await readShellTabs()) || [];
+    if (shell.length === tabs.length) {
+      shell.forEach((s, i) => {
+        const p = parseShellTab(s.text);
+        tabs[i].active = s.active;
+        tabs[i].symbol = p.symbol;
+        tabs[i].layout = p.layout;
+        if (s.active) activeIndex = i;
+      });
+    }
+  } catch { /* no shell window: return the basic list */ }
+
+  return { success: true, tab_count: tabs.length, active_index: activeIndex, tabs };
 }
 
 /**
@@ -293,6 +331,25 @@ export async function switchTab({ index }) {
   }
 
   const target = tabs.tabs[idx];
+
+  // Preferred path: the shell tab bar tells us exactly which tab is active, so click the
+  // wanted one and verify. (document.visibilityState alone can report the wrong tab.)
+  if (typeof target.active === 'boolean') {
+    if (!target.active) {
+      await withShell(async (evalIn) => {
+        await evalIn(`document.querySelectorAll('.tabs-container .tab')[${idx}].click()`);
+      });
+      let confirmed = false;
+      for (let i = 0; i < 10 && !confirmed; i++) {
+        await new Promise(r => setTimeout(r, 300));
+        confirmed = (await list()).active_index === idx;
+      }
+      if (!confirmed) throw new Error(`Clicked tab ${idx} but it did not become the active tab.`);
+    }
+    try { await reconnectTo(target.id); }
+    catch (e) { throw new Error(`Tab is active but failed to re-attach CDP to it: ${e.message}`); }
+    return { success: true, action: 'switched', index: idx, tab_id: target.id, chart_id: target.chart_id, layout: target.layout, visually_switched: true };
+  }
 
   if (!(await isTargetVisible(target.id))) {
     const clicked = await withShell(async (evalIn) => {

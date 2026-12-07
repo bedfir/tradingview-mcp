@@ -267,7 +267,7 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 
 | Tool | What it does |
 |------|-------------|
-| `tab_list` | List open chart tabs |
+| `tab_list` | List open chart tabs (active tab, symbol and layout name for each) |
 | `tab_new` / `tab_close` | Open/close tabs |
 | `tab_switch` | Switch to a tab by index |
 

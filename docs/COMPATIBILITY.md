@@ -44,3 +44,9 @@ Porting the `replay_*` tools means mapping each call above and testing start / s
 - `window.TradingViewApi.loadChartFromServer(x)` forwards `x` to `_loadChartService.loadChart(x)`, which reads `x.url`. It must receive the saved-chart **object** from `getSavedCharts`; passing an ID (as older code did) silently loads nothing. `layoutSwitch` now resolves the object (by numeric id, short url id, exact name, then partial name).
 - `_saveChartService.getSaveAsController()._doCloneCurrentLayout(name)` clones the active layout without a dialog; the copy becomes active.
 - There is no public delete API. `_saveLoad.backend.removeChart(shortUrlId)` posts to `charts/delete/` and needs the short id (`url`), not the numeric one (HTTP 400). It is intentionally not exposed as a tool.
+
+## Tab bar (verified live, Dec 2026)
+
+- The shell tab bar (`.tabs-container .tab`) carries the state `tab_list` needs: class `active` marks the current tab and the label reads `SYMBOL▼ price change%/ <layout name>`. `tab_list` parses it (`parseShellTab`) and adds `active`, `symbol`, `layout` per tab plus a top-level `active_index`, only when the shell tab count equals the CDP page-target count.
+- `document.visibilityState` can report the wrong tab as visible, so `tab_switch` now clicks the shell tab and confirms via the `active` flag instead of trusting visibility.
+- Reordering tabs is **not possible over CDP**: the tabs are `draggable="true"`, but neither synthetic HTML5 `DragEvent`s nor a real `Input.dispatchMouseEvent` press-move-release sequence changed their order (the press only activated the tab). No `tab_move` tool is provided.
