@@ -72,7 +72,7 @@ Source: [src/tools/batch.js](../src/tools/batch.js)
 
 ### batch_run
 
-Run an action across multiple symbols and/or timeframes
+Run an action across multiple symbols and/or timeframes. The original symbol and timeframe are restored afterwards (reported as restored).
 
 | Name | Type | Required | Coerced | Declared constraints | Description |
 | --- | --- | --- | --- | --- | --- |

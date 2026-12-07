@@ -3,7 +3,7 @@ import { jsonResult } from './_format.js';
 import * as core from '../core/batch.js';
 
 export function registerBatchTools(server) {
-  server.tool('batch_run', 'Run an action across multiple symbols and/or timeframes', {
+  server.tool('batch_run', 'Run an action across multiple symbols and/or timeframes. The original symbol and timeframe are restored afterwards (reported as restored).', {
     symbols: z.array(z.string()).describe('Array of symbols to iterate (e.g., ["BTCUSD", "ETHUSD", "AAPL"])'),
     timeframes: z.array(z.string()).optional().describe('Array of timeframes (e.g., ["D", "60", "15"])'),
     action: z.string().describe('Action to run: screenshot, get_ohlcv, get_strategy_results'),
