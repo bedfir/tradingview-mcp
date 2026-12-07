@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, execSync } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { tmpdir } from 'os';
 import { writeFileSync, unlinkSync } from 'fs';
 
 function require_fs() { return { writeFileSync, unlinkSync }; }
@@ -116,7 +117,7 @@ describe('CLI — pine analyze (offline)', () => {
 
   it('reads --file flag', () => {
     const { writeFileSync, unlinkSync } = require_fs();
-    const tmpFile = join(__dirname, '_test_script.pine');
+    const tmpFile = join(tmpdir(), `_tv_mcp_test_script_${process.pid}.pine`);
     writeFileSync(tmpFile, '//@version=6\nindicator("test")\nplot(close)');
     try {
       const { stdout, exitCode } = run(['pine', 'analyze', '--file', tmpFile]);
