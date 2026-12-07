@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [1.1.0] - 2026-12-07
+
+First release of this fork. Restart the MCP server in your client after upgrading
+so the new tools appear.
+
+### Added
+
+- **Layouts:** `layout_rename`, `layout_clone` ("Save as") and `layout_favorite`
+  (`tv layout rename|clone|favorite`). `layout_list` now returns `id`, `url` and
+  `favorite`. Layouts resolve by id, short URL id, exact name or a unique partial
+  name; ambiguous matches return the candidates instead of guessing.
+- **Tabs:** `tab_list` reports the symbol and layout of each tab, in tab-bar order,
+  and `tab_switch` clicks the real tab and verifies the switch.
+- **Snapshots:** `chart_snapshot` (`tv snapshot`) reads chart context, quote, OHLCV
+  summary and indicators in one read-only report, with `--output` to export UTF-8
+  JSON without ever overwriting a file. `chart_snapshot_diff` and
+  `chart_snapshot_timeline` compare 2 to 100 saved captures offline.
+- **Client integrations:** configuration generator for MCP clients and a
+  troubleshooting section in `docs/INTEGRATIONS.md`.
+- **Documentation:** `docs/WORKFLOWS.md` (futures session routine),
+  `docs/SNAPSHOTS.md`, `docs/COMPATIBILITY.md`, and a generated tool catalogue,
+  `docs/TOOLS.md` (90 tools), kept in sync by a test.
+- **Quality:** offline tests for every tool registration and handler, parameter
+  schemas and the generated catalogue; CI matrix on Ubuntu and Windows with
+  Node 20 and 22; ESLint.
+
+### Fixed
+
+- `layout_switch` silently loaded nothing; it now loads the saved layout.
+- `tab_switch` indices were unstable because TradingView reports tabs in
+  most-recently-used order; tabs are now matched by identity and ordered visually.
+- Boolean parameters no longer treat the text `"false"` as true (notably
+  `alert_delete.delete_all`), and documented numeric bounds are enforced
+  (`count` 1-500, `port` 1-65535, indices >= 0).
+- `ui_state` no longer lists toast notification buttons.
+- Four transitive dependency vulnerabilities (`brace-expansion`, `cross-spawn`,
+  `js-yaml`, `ws`) fixed through the lockfile only.
+
+### Changed
+
+- Out-of-range tool parameters that were previously accepted are now rejected.
+
+### Known limitations
+
+- Tab reordering and layout deletion are intentionally not exposed.
+- Replay tools are kept as in the upstream project and have not been revalidated.
+
+## [1.0.0]
+
+Upstream baseline from `tradesdontlie/tradingview-mcp`.
