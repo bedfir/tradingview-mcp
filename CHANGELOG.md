@@ -49,7 +49,7 @@ so the new tools appear.
 ### Known limitations
 
 - Tab reordering and layout deletion are intentionally not exposed.
-- Replay tools are kept as in the upstream project and have not been revalidated.
+- Replay tools (`replay_*`) fail on current TradingView builds because the replay API is no longer exposed; see `docs/COMPATIBILITY.md`.
 
 ## [1.0.0]
 
