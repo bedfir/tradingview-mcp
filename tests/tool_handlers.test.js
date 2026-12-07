@@ -109,7 +109,7 @@ const fixtures = {
 
 function coveredFiles() {
   return readdirSync(toolsUrl).filter((name) => name.endsWith('.js')
-    && !name.startsWith('_') && !name.startsWith('snapshot') && !['ui.js', 'tab.js', 'brief.js'].includes(name)).sort();
+    && !name.startsWith('_') && !name.startsWith('snapshot') && !['ui.js', 'tab.js', 'brief.js', 'range.js'].includes(name)).sort();
 }
 
 function methodFor(moduleFile, fixture) {

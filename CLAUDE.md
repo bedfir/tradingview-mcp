@@ -1,6 +1,6 @@
 # TradingView MCP — Claude Instructions
 
-91 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222). Full parameter reference: `docs/TOOLS.md` (generated).
+92 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222). Full parameter reference: `docs/TOOLS.md` (generated).
 
 ## Decision Tree — Which Tool When
 
@@ -53,6 +53,10 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 
 ### "Compare several contracts quickly"
 - `chart_brief` with `symbols: ["ES1!", "NQ1!", "MES1!"]` (optionally `timeframe: "D"`, `count: 2`) → ranked change, last, high/low/range per symbol. It switches the chart and restores it; check `restored`.
+
+### "Analyze a range I drew"
+- Draw a rectangle around the range (or ask for one with `draw_shape`), then `range_report` (optionally with `entity_id`) → period, zone top/bottom, high/low/range, change, volume, closes inside/above/below the zone, first close outside the zone after it ended. Read-only.
+- Use `research_window` (from_date / to_date) to look up macro events for that period (economic calendar, central banks, news). Say that events coincide with the range, not that they caused it.
 
 ### "Practice trading with replay"
 1. `replay_start` with `date: "2025-03-01"` → enter replay mode
