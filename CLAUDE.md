@@ -78,6 +78,7 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 - `ui_click` → click buttons by aria-label, text, or data-name
 - `layout_switch` → load a saved layout by name
 - `layout_rename` → rename the active layout (or another by name/ID) and save it
+- `layout_favorite` → add/remove a layout from favorites by name/ID (`layout_list` shows the flag)
 - `layout_clone` → duplicate the active layout (or another by name/ID) under a new name; the copy becomes active
 - `ui_fullscreen` → toggle fullscreen
 - `capture_screenshot` → take a screenshot (regions: "full", "chart", "strategy_tester")

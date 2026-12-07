@@ -52,6 +52,14 @@ export function registerUiTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
+  server.tool('layout_favorite', 'Add or remove a saved layout from the favorites (stored on the TradingView account). Targets a layout by name or ID; calling it again with the same value changes nothing.', {
+    name: z.string().min(1).describe('Name or ID of the layout'),
+    favorite: z.boolean().optional().describe('true (default) to add to favorites, false to remove'),
+  }, async ({ name, favorite }) => {
+    try { return jsonResult(await core.layoutFavorite({ name, favorite })); }
+    catch (err) { return jsonResult({ success: false, error: err.message }, true); }
+  });
+
   server.tool('ui_keyboard', 'Press keyboard keys or shortcuts (e.g., Enter, Escape, Alt+S, Ctrl+Z)', {
     key: z.string().describe('Key to press (e.g., "Enter", "Escape", "Tab", "a", "ArrowUp")'),
     modifiers: z.array(z.enum(['ctrl', 'alt', 'shift', 'meta'])).optional().describe('Modifier keys to hold (e.g., ["ctrl", "shift"])'),

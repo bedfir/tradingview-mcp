@@ -110,13 +110,14 @@ export async function fullscreen() {
   return { success: true, action: 'fullscreen_toggled' };
 }
 
-export async function layoutList() {
-  const layouts = await evaluateAsync(`
+export async function layoutList({ _deps } = {}) {
+  const d = { evaluateAsync, ..._deps };
+  const layouts = await d.evaluateAsync(`
     new Promise(function(resolve) {
       try {
         window.TradingViewApi.getSavedCharts(function(charts) {
           if (!charts || !Array.isArray(charts)) { resolve({layouts: [], source: 'internal_api', error: 'getSavedCharts returned no data'}); return; }
-          var result = charts.map(function(c) { return { id: c.id || c.chartId || null, name: c.name || c.title || 'Untitled', symbol: c.symbol || null, resolution: c.resolution || null, modified: c.timestamp || c.modified || null }; });
+          var result = charts.map(function(c) { return { id: c.id != null ? c.id : (c.chartId != null ? c.chartId : null), name: c.name || c.title || 'Untitled', symbol: c.symbol || null, resolution: c.resolution || null, modified: c.timestamp || c.modified || null, url: c.url || null, favorite: !!c.favorite }; });
           resolve({layouts: result, source: 'internal_api'});
         });
         setTimeout(function() { resolve({layouts: [], source: 'internal_api', error: 'getSavedCharts timed out'}); }, 5000);
@@ -126,8 +127,37 @@ export async function layoutList() {
   return { success: true, layout_count: layouts?.layouts?.length || 0, source: layouts?.source, layouts: layouts?.layouts || [], error: layouts?.error };
 }
 
+// Browser-side helper (as source text): resolve a saved chart by ID (numeric or short url id),
+// then exact name, then a partial name that matches exactly one layout. Returns
+// { match } or { match: null } or { error } when the target is ambiguous. Shared by every tool
+// that targets a layout by name/ID, because some of them write to the account.
+const FIND_SAVED_CHART_JS = `
+  function findSavedChart(charts, target) {
+    var lower = String(target).toLowerCase();
+    var nameOf = function(c) { return String(c.name || c.title || ''); };
+    var idOf = function(c) { return String(c.id != null ? c.id : (c.chartId != null ? c.chartId : '')); };
+    var listNames = function(arr) { return arr.map(function(c) { return '"' + nameOf(c) + '"'; }).join(', '); };
+    var byId = null, exact = [], partial = [], i;
+    for (i = 0; i < charts.length; i++) {
+      if (!byId && (idOf(charts[i]) === target || charts[i].url === target)) byId = charts[i];
+      var nm = nameOf(charts[i]).toLowerCase();
+      if (nm === lower) exact.push(charts[i]); else if (nm.indexOf(lower) !== -1) partial.push(charts[i]);
+    }
+    if (byId) {
+      if (exact.length && exact.indexOf(byId) === -1) return { error: 'Ambiguous target "' + target + '": it is the ID of one layout and the exact name of another. Use a different identifier.' };
+      return { match: byId };
+    }
+    if (exact.length === 1) return { match: exact[0] };
+    if (exact.length > 1) return { error: 'Several layouts are named "' + target + '"; use the ID instead.' };
+    if (/^\\d+$/.test(target)) return { match: null };
+    if (partial.length === 1) return { match: partial[0] };
+    if (partial.length > 1) return { error: 'Layout name "' + target + '" is ambiguous (matches ' + listNames(partial) + '); use a more specific name or the ID.' };
+    return { match: null };
+  }
+`;
 export async function layoutSwitch({ name, _deps } = {}) {
   const d = { evaluateAsync, evaluate, ..._deps };
+  if (!String(name ?? '').trim()) throw new Error('name is required (layout name or ID)');
   const escaped = JSON.stringify(String(name ?? ''));
   // Recent TradingView builds expect loadChartFromServer() to receive the saved-chart object
   // (it reads `.url`), not an ID, so always resolve the object from getSavedCharts first.
@@ -135,16 +165,13 @@ export async function layoutSwitch({ name, _deps } = {}) {
     new Promise(function(resolve) {
       try {
         var target = ${escaped};
-        var lower = target.toLowerCase();
+        ${FIND_SAVED_CHART_JS}
         window.TradingViewApi.getSavedCharts(function(charts) {
           if (!charts || !Array.isArray(charts)) { resolve({success: false, error: 'getSavedCharts returned no data', source: 'internal_api'}); return; }
           var nameOf = function(c) { return String(c.name || c.title || ''); };
-          var match = null, i;
-          if (/^\\d+$/.test(target) || /^[A-Za-z0-9]{8}$/.test(target)) {
-            for (i = 0; i < charts.length && !match; i++) { if (String(charts[i].id) === target || charts[i].url === target) match = charts[i]; }
-          }
-          for (i = 0; i < charts.length && !match; i++) { if (nameOf(charts[i]).toLowerCase() === lower) match = charts[i]; }
-          for (i = 0; i < charts.length && !match; i++) { if (nameOf(charts[i]).toLowerCase().indexOf(lower) !== -1) match = charts[i]; }
+          var found = findSavedChart(charts, target);
+          if (found.error) { resolve({ success: false, error: found.error }); return; }
+          var match = found.match;
           if (!match) { resolve({success: false, error: 'Layout "' + target + '" not found.', source: 'internal_api'}); return; }
           window.TradingViewApi.loadChartFromServer(match);
           resolve({success: true, method: 'loadChartFromServer', id: match.id, name: nameOf(match), source: 'internal_api'});
@@ -174,6 +201,50 @@ export async function layoutSwitch({ name, _deps } = {}) {
   return { success: true, layout: result.name || name, layout_id: result.id, source: result.source, action: 'switched', unsaved_dialog_dismissed: dismissed };
 }
 
+/**
+ * Mark a saved layout as a favorite (or remove it). Targets the layout by name or ID and sets
+ * the state explicitly, so calling it twice is harmless. Uses TradingView's own endpoint
+ * through the load-chart service, so the change is stored on the account.
+ */
+export async function layoutFavorite({ name, favorite = true, _deps } = {}) {
+  const d = { evaluateAsync, ..._deps };
+  const wanted = String(name ?? '').trim();
+  if (!wanted) throw new Error('name is required (layout name or ID)');
+  // Only an explicit false (or the strings 'false'/'0') removes a favorite.
+  const flag = !(favorite === false || favorite === 0 || favorite === 'false' || favorite === '0');
+  const result = await d.evaluateAsync(`
+    new Promise(function(resolve) {
+      try {
+        var target = ${safeString(wanted)};
+        var flag = ${flag ? 'true' : 'false'};
+        ${FIND_SAVED_CHART_JS}
+        var svc = window.TradingViewApi._loadChartService;
+        if (!svc || typeof svc._changeFavoriteState !== 'function') {
+          resolve({ success: false, error: 'Favorite API not available in this TradingView build' });
+          return;
+        }
+        setTimeout(function() { resolve({ success: false, error: 'getSavedCharts timed out' }); }, 8000);
+        window.TradingViewApi.getSavedCharts(function(charts) {
+          if (!charts || !Array.isArray(charts)) { resolve({ success: false, error: 'getSavedCharts returned no data' }); return; }
+          var found = findSavedChart(charts, target);
+          if (found.error) { resolve({ success: false, error: found.error }); return; }
+          var match = found.match;
+          if (!match) { resolve({ success: false, error: 'Layout "' + target + '" not found.' }); return; }
+          var info = { layout_id: match.id, name: String(match.name || match.title || ''), favorite: flag };
+          if (!!match.favorite === flag) { info.success = true; info.changed = false; resolve(info); return; }
+          var map = {}; map[match.id] = flag;
+          svc._changeFavoriteState(map, match.id, match.image_url).then(function() {
+            info.success = true; info.changed = true; resolve(info);
+          }).catch(function(e) {
+            resolve({ success: false, error: 'Favorite request failed: ' + (e && (e.status || e.message) || 'unknown') });
+          });
+        });
+      } catch (e) { resolve({ success: false, error: e.message }); }
+    })
+  `);
+  if (!result?.success) throw new Error(result?.error || 'Unknown error changing favorite');
+  return { ...result, action: flag ? 'favorited' : 'unfavorited' };
+}
 const MAX_LAYOUT_NAME_LENGTH = 120;
 
 /**

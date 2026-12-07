@@ -6,7 +6,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { layoutRename, layoutClone, layoutSwitch } from '../src/core/ui.js';
+import { layoutRename, layoutClone, layoutSwitch, layoutFavorite, layoutList } from '../src/core/ui.js';
 
 const ok = { success: true, layout_id: '1', previous_name: 'Old', name: 'New' };
 
@@ -216,5 +216,126 @@ describe('layoutSwitch() - passes the saved-chart object to TradingView', () => 
 
   it('reports an unknown layout', async () => {
     await assert.rejects(() => run('does not exist'), /not found/);
+  });
+});
+
+describe('layoutFavorite()', () => {
+  const charts = [
+    { id: 111, url: 'aaaaaaaa', image_url: 'imgA', name: '00 Macro / Contexte', favorite: false },
+    { id: 222, url: 'bbbbbbbb', image_url: 'imgB', name: '05 LAB', favorite: true },
+  ];
+  const run = async (target, favorite) => {
+    const calls = [];
+    const win = {
+      TradingViewApi: {
+        getSavedCharts: (cb) => cb(charts),
+        _loadChartService: { _changeFavoriteState: async (map, id, img) => { calls.push({ map, id, img }); } },
+      },
+    };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise, String }) };
+    const result = await layoutFavorite({ name: target, favorite, _deps: deps });
+    return { result, calls };
+  };
+
+  it('requires a name', async () => {
+    await assert.rejects(() => layoutFavorite({}), /name is required/);
+  });
+
+  it('sets a favorite with the explicit state, id and image_url', async () => {
+    const { result, calls } = await run('Macro', true);
+    assert.equal(result.action, 'favorited');
+    assert.equal(result.changed, true);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), { map: { 111: true }, id: 111, img: 'imgA' });
+  });
+
+  it('does nothing when the layout already has the requested state', async () => {
+    const { result, calls } = await run('05 LAB', true);
+    assert.equal(result.changed, false);
+    assert.equal(calls.length, 0);
+  });
+
+  it('removes a favorite when favorite is false', async () => {
+    const { result, calls } = await run('bbbbbbbb', false);
+    assert.equal(result.action, 'unfavorited');
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[0].map)), { 222: false });
+  });
+
+  it('reports an unknown layout', async () => {
+    await assert.rejects(() => run('nope', true), /not found/);
+  });
+});
+
+describe('layoutList() favorite flag', () => {
+  it('exposes favorite and url per layout', async () => {
+    const win = { TradingViewApi: { getSavedCharts: (cb) => cb([{ id: 1, name: 'A', url: 'u1', favorite: true }, { id: 2, name: 'B' }]) } };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise }) };
+    const r = await layoutList({ _deps: deps });
+    assert.deepEqual(r.layouts.map(l => [l.name, l.favorite, l.url]), [['A', true, 'u1'], ['B', false, null]]);
+  });
+});
+
+describe('layout resolution is strict (regressions from review)', () => {
+  const resolveVia = async (charts, target, favorite = true) => {
+    const calls = [];
+    const win = {
+      TradingViewApi: {
+        getSavedCharts: (cb) => cb(charts),
+        _loadChartService: { _changeFavoriteState: async (map, id) => { calls.push({ map, id }); } },
+      },
+    };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise, String }) };
+    try { return { result: await layoutFavorite({ name: target, favorite, _deps: deps }), calls }; }
+    catch (e) { return { error: e.message, calls }; }
+  };
+
+  it('refuses a target that is one layout ID and another layout exact name', async () => {
+    const charts = [{ id: 1, url: 'aaaaaaaa', name: 'bbbbbbbb' }, { id: 2, url: 'bbbbbbbb', name: 'Other' }];
+    const r = await resolveVia(charts, 'bbbbbbbb');
+    assert.match(r.error, /Ambiguous target/);
+    assert.equal(r.calls.length, 0);
+  });
+
+  it('does not fall back to a name containing a missing numeric ID', async () => {
+    const r = await resolveVia([{ id: 1, url: 'aaaaaaaa', name: 'Archive 999' }], '999');
+    assert.match(r.error, /not found/);
+    assert.equal(r.calls.length, 0);
+  });
+
+  it('refuses a partial name that matches several layouts, and accepts a unique one', async () => {
+    const charts = [{ id: 1, name: '01 PREP' }, { id: 2, name: '02 PREP LAB' }, { id: 3, name: '05 Journal' }];
+    const many = await resolveVia(charts, 'PREP');
+    assert.match(many.error, /ambiguous/i);
+    assert.equal(many.calls.length, 0);
+    const one = await resolveVia(charts, 'Journal');
+    assert.equal(one.result.layout_id, 3);
+  });
+
+  it('refuses two layouts with the same exact name', async () => {
+    const r = await resolveVia([{ id: 1, name: 'Unnamed' }, { id: 2, name: 'Unnamed' }], 'unnamed');
+    assert.match(r.error, /Several layouts are named/);
+  });
+
+  it('resolves a chart that only has chartId', async () => {
+    const r = await resolveVia([{ chartId: 123, name: 'Main' }], '123');
+    assert.equal(r.result.name, 'Main');
+  });
+
+  it('treats the string "false" as removing the favorite', async () => {
+    const r = await resolveVia([{ id: 1, name: 'A', favorite: true }], 'A', 'false');
+    assert.equal(r.result.action, 'unfavorited');
+    assert.equal(r.calls.length, 1);
+  });
+
+  it('layoutSwitch rejects an empty target instead of loading the first layout', async () => {
+    await assert.rejects(() => layoutSwitch({}), /name is required/);
+    await assert.rejects(() => layoutSwitch({ name: '   ' }), /name is required/);
+  });
+
+  it('layoutList keeps the numeric id and falls back to chartId', async () => {
+    const win = { TradingViewApi: { getSavedCharts: (cb) => cb([{ id: 7, name: 'A' }, { chartId: 8, name: 'B' }, { name: 'C' }]) } };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise }) };
+    const r = await layoutList({ _deps: deps });
+    assert.deepEqual(r.layouts.map(l => l.id), [7, 8, null]);
   });
 });
