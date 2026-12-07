@@ -78,7 +78,18 @@ symbol or timeframe and `restore_error` says why. Expect roughly 15 seconds per 
 because each chart has to finish loading. Via MCP the tool is `chart_brief`; it never
 writes files.
 
-## 5. Safety notes
+## 5. Analyze a range you drew
+
+Draw a rectangle around a consolidation (Rectangle tool), then:
+
+```bash
+tv range            # most recent rectangle
+tv range <entity_id>  # a specific one (ids: tv draw list)
+```
+
+The report gives the period, the zone (top, bottom, height), what price did inside it (high, low, range, change, volume, closes inside/above/below), and the first close outside the zone after it ended. It never changes the chart. `research_window` holds the UTC start and end dates: ask your assistant to look up macro events for that window (central banks, economic releases, news). Events that coincide with a range are context, not proof of cause.
+
+## 6. Safety notes
 
 - Layout and tab tools change what is displayed and saved in your TradingView
   account. `layout_rename` and `layout_clone` save immediately.

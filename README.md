@@ -351,7 +351,7 @@ npm test
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (91 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 33 commands with 74 subcommands)
+- **Transport**: MCP over stdio (92 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 34 commands with 74 subcommands)
 - **Connection**: Chrome DevTools Protocol on localhost:9222
 - **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
 - **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`

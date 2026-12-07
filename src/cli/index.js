@@ -29,6 +29,7 @@ import './commands/snapshot.js';
 import './commands/snapshot_diff.js';
 import './commands/snapshot_timeline.js';
 import './commands/brief.js';
+import './commands/range.js';
 
 // Run
 import { run } from './router.js';

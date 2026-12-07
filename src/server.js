@@ -18,6 +18,7 @@ import { registerSnapshotTools } from './tools/snapshot.js';
 import { registerSnapshotDiffTools } from './tools/snapshot_diff.js';
 import { registerSnapshotTimelineTools } from './tools/snapshot_timeline.js';
 import { registerBriefTools } from './tools/brief.js';
+import { registerRangeTools } from './tools/range.js';
 
 const server = new McpServer(
   {
@@ -34,6 +35,7 @@ Reading your chart:
 - chart_get_state → get symbol, timeframe, all indicator names + entity IDs (call first)
 - chart_snapshot → collect chart context, quote, compact OHLCV and indicator values in one read-only report
 - chart_brief → rank several symbols by change in one call (temporarily switches the chart, always restores it)
+- range_report → measure a rectangle drawn on the chart (period, zone, high/low, breakout); use research_window to look up macro events for that period
 - chart_snapshot_timeline → summarize saved captures chronologically with quote statistics, indicator series and explicit gaps
 - data_get_study_values → get current numeric values from ALL visible indicators (RSI, MACD, BB, EMA, etc.)
 - quote_get → get real-time price snapshot (last, OHLC, volume)
@@ -95,6 +97,7 @@ registerSnapshotTools(server);
 registerSnapshotDiffTools(server);
 registerSnapshotTimelineTools(server);
 registerBriefTools(server);
+registerRangeTools(server);
 
 // Startup notice (stderr so it doesn't interfere with MCP stdio protocol)
 process.stderr.write('⚠  tradingview-mcp  |  Unofficial tool. Not affiliated with TradingView Inc. or Anthropic.\n');

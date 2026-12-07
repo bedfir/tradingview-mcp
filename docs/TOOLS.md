@@ -7,7 +7,7 @@ Check without writing: `node scripts/generate-tools-doc.mjs --check`
 This catalogue comes from the real `register*Tools` functions in `src/tools/`.
 Generation registers tools on a collector; it never starts the MCP server or invokes a handler.
 
-**91 tools in 18 modules.**
+**92 tools in 19 modules.**
 
 Types describe values after Zod parsing. “Required” comes from the object schema, not from prose.
 “Coerced” marks `z.coerce` parameters, which can accept other input types before conversion.
@@ -29,6 +29,7 @@ mentioned only in descriptions remain descriptions; handler/core validation is n
 | [indicators.js](#indicators) | 4 |
 | [pane.js](#pane) | 4 |
 | [pine.js](#pine) | 12 |
+| [range.js](#range) | 1 |
 | [replay.js](#replay) | 6 |
 | [snapshot.js](#snapshot) | 1 |
 | [snapshot_diff.js](#snapshot-diff) | 1 |
@@ -535,6 +536,18 @@ Set Pine Script source code in the editor
 Intelligent compile: detects button, compiles, checks errors, reports study changes
 
 No parameters.
+
+## range
+
+Source: [src/tools/range.js](../src/tools/range.js)
+
+### range_report
+
+Measure a rectangle drawn on the chart (the last one, or the given entity&#95;id): period, zone top/bottom, high/low/range, change, volume, closes inside/above/below the zone, and the first close outside the zone after it ended. Returns research&#95;window dates to look up macro events for that period. Read-only: never changes the chart.
+
+| Name | Type | Required | Coerced | Declared constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| entity&#95;id | string | No | No | min length: 1 | Drawing id of the rectangle (see draw&#95;list); default: the most recent rectangle on the chart |
 
 ## replay
 
