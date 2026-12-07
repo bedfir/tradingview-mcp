@@ -6,7 +6,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { layoutRename, layoutClone, layoutSwitch } from '../src/core/ui.js';
+import { layoutRename, layoutClone, layoutSwitch, layoutFavorite, layoutList } from '../src/core/ui.js';
 
 const ok = { success: true, layout_id: '1', previous_name: 'Old', name: 'New' };
 
@@ -216,5 +216,61 @@ describe('layoutSwitch() - passes the saved-chart object to TradingView', () => 
 
   it('reports an unknown layout', async () => {
     await assert.rejects(() => run('does not exist'), /not found/);
+  });
+});
+
+describe('layoutFavorite()', () => {
+  const charts = [
+    { id: 111, url: 'aaaaaaaa', image_url: 'imgA', name: '00 Macro / Contexte', favorite: false },
+    { id: 222, url: 'bbbbbbbb', image_url: 'imgB', name: '05 LAB', favorite: true },
+  ];
+  const run = async (target, favorite) => {
+    const calls = [];
+    const win = {
+      TradingViewApi: {
+        getSavedCharts: (cb) => cb(charts),
+        _loadChartService: { _changeFavoriteState: async (map, id, img) => { calls.push({ map, id, img }); } },
+      },
+    };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise, String }) };
+    const result = await layoutFavorite({ name: target, favorite, _deps: deps });
+    return { result, calls };
+  };
+
+  it('requires a name', async () => {
+    await assert.rejects(() => layoutFavorite({}), /name is required/);
+  });
+
+  it('sets a favorite with the explicit state, id and image_url', async () => {
+    const { result, calls } = await run('Macro', true);
+    assert.equal(result.action, 'favorited');
+    assert.equal(result.changed, true);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), { map: { 111: true }, id: 111, img: 'imgA' });
+  });
+
+  it('does nothing when the layout already has the requested state', async () => {
+    const { result, calls } = await run('05 LAB', true);
+    assert.equal(result.changed, false);
+    assert.equal(calls.length, 0);
+  });
+
+  it('removes a favorite when favorite is false', async () => {
+    const { result, calls } = await run('bbbbbbbb', false);
+    assert.equal(result.action, 'unfavorited');
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[0].map)), { 222: false });
+  });
+
+  it('reports an unknown layout', async () => {
+    await assert.rejects(() => run('nope', true), /not found/);
+  });
+});
+
+describe('layoutList() favorite flag', () => {
+  it('exposes favorite and url per layout', async () => {
+    const win = { TradingViewApi: { getSavedCharts: (cb) => cb([{ id: 1, name: 'A', url: 'u1', favorite: true }, { id: 2, name: 'B' }]) } };
+    const deps = { evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise }) };
+    const r = await layoutList({ _deps: deps });
+    assert.deepEqual(r.layouts.map(l => [l.name, l.favorite, l.url]), [['A', true, 'u1'], ['B', false, null]]);
   });
 });

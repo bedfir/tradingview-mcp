@@ -2,7 +2,7 @@ import { register } from '../router.js';
 import * as core from '../../core/ui.js';
 
 register('layout', {
-  description: 'Layout tools (list, switch, rename, clone)',
+  description: 'Layout tools (list, switch, rename, clone, favorite)',
   subcommands: new Map([
     ['list', {
       description: 'List saved chart layouts',
@@ -23,6 +23,16 @@ register('layout', {
       handler: (opts, positionals) => {
         if (!positionals[0]) throw new Error('New name required. Usage: tv layout rename "New name" [--layout "Current name"]');
         return core.layoutRename({ name: opts.layout, new_name: positionals.join(' ') });
+      },
+    }],
+    ['favorite', {
+      description: 'Add a layout to favorites (or --remove): tv layout favorite "Layout name or ID" [--remove]',
+      options: {
+        remove: { type: 'boolean', description: 'Remove from favorites instead of adding' },
+      },
+      handler: (opts, positionals) => {
+        if (!positionals[0]) throw new Error('Layout name required. Usage: tv layout favorite "Layout name" [--remove]');
+        return core.layoutFavorite({ name: positionals.join(' '), favorite: !opts.remove });
       },
     }],
     ['clone', {
