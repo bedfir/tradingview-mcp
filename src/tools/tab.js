@@ -3,7 +3,7 @@ import { jsonResult } from './_format.js';
 import * as core from '../core/tab.js';
 
 export function registerTabTools(server) {
-  server.tool('tab_list', 'List all open TradingView chart tabs', {}, async () => {
+  server.tool('tab_list', 'List all open TradingView chart tabs, with the active tab index plus the symbol and layout name of each tab', {}, async () => {
     try { return jsonResult(await core.list()); }
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
