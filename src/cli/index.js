@@ -25,6 +25,9 @@ import './commands/ui.js';
 import './commands/pane.js';
 import './commands/tab.js';
 import './commands/stream.js';
+import './commands/snapshot.js';
+import './commands/snapshot_diff.js';
+import './commands/snapshot_timeline.js';
 
 // Run
 import { run } from './router.js';

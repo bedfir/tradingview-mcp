@@ -131,7 +131,15 @@ export async function run(argv) {
 async function execute(handler, values, positionals) {
   try {
     const result = await handler(values, positionals);
-    console.log(JSON.stringify(result, null, 2));
+    await new Promise((resolve, reject) => {
+      const onError = (error) => reject(error);
+      process.stdout.once('error', onError);
+      process.stdout.write(JSON.stringify(result, null, 2) + '\n', (error) => {
+        if (error) { reject(error); return; }
+        process.stdout.removeListener('error', onError);
+        resolve();
+      });
+    });
     process.exit(0);
   } catch (err) {
     handleError(err);
@@ -140,11 +148,7 @@ async function execute(handler, values, positionals) {
 
 function handleError(err) {
   const message = err.message || String(err);
-  // Connection failures get exit code 2
-  if (/CDP|connection|ECONNREFUSED|not running/i.test(message)) {
-    console.error(JSON.stringify({ success: false, error: message }, null, 2));
-    process.exit(2);
-  }
-  console.error(JSON.stringify({ success: false, error: message }, null, 2));
-  process.exit(1);
+  const explicitExitCode = err.exitCode === 1 || err.exitCode === 2 ? err.exitCode : null;
+  const exitCode = explicitExitCode ?? (/CDP|connection|ECONNREFUSED|not running/i.test(message) ? 2 : 1);
+  process.stderr.write(JSON.stringify({ success: false, error: message }, null, 2) + '\n', () => process.exit(exitCode));
 }
