@@ -190,7 +190,13 @@ export async function uiState() {
       try {
         var replay = window.TradingViewApi._replayApi;
         function unwrap(v) { return (v && typeof v === 'object' && typeof v.value === 'function') ? v.value() : v; }
-        ui.replay = { available: unwrap(replay.isReplayAvailable()), started: unwrap(replay.isReplayStarted()) };
+        if (replay) {
+          ui.replay = { available: unwrap(replay.isReplayAvailable()), started: unwrap(replay.isReplayStarted()) };
+        } else {
+          // Newer TradingView Desktop builds load the replay controller lazily
+          // (window.TradingViewApi._loadReplayController) and leave _replayApi null.
+          ui.replay = { api: 'lazy', loaded: false, lazy_loader: typeof window.TradingViewApi._loadReplayController === 'function' };
+        }
       } catch(e) { ui.replay = { error: e.message }; }
       return ui;
     })()
