@@ -1,6 +1,6 @@
 # TradingView MCP — Claude Instructions
 
-90 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222). Full parameter reference: `docs/TOOLS.md` (generated).
+91 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222). Full parameter reference: `docs/TOOLS.md` (generated).
 
 ## Decision Tree — Which Tool When
 
@@ -50,6 +50,9 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 6. `pine_save` → save to TradingView cloud
 7. `pine_new` → create blank indicator/strategy/library
 8. `pine_open` → load a saved script by name
+
+### "Compare several contracts quickly"
+- `chart_brief` with `symbols: ["ES1!", "NQ1!", "MES1!"]` (optionally `timeframe: "D"`, `count: 2`) → ranked change, last, high/low/range per symbol. It switches the chart and restores it; check `restored`.
 
 ### "Practice trading with replay"
 1. `replay_start` with `date: "2025-03-01"` → enter replay mode

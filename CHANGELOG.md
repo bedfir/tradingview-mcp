@@ -4,6 +4,17 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Multi-symbol brief:** `chart_brief` (`tv brief ES1! NQ1! MES1! --timeframe D`) reads
+  last, change over N bars, high/low/range and optional indicator values for up to 12
+  symbols and ranks them by change. The chart is moved through the symbols and always
+  restored (reported as `restored`). The CLI can save one snapshot file per symbol with
+  `--output-dir`, never overwriting, so the same symbol can be compared across days with
+  `snapshot-diff` and `snapshot-timeline`.
+
 ## [1.1.0] - 2026-12-07
 
 First release of this fork. Restart the MCP server in your client after upgrading
