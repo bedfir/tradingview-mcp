@@ -7,7 +7,7 @@ Check without writing: `node scripts/generate-tools-doc.mjs --check`
 This catalogue comes from the real `register*Tools` functions in `src/tools/`.
 Generation registers tools on a collector; it never starts the MCP server or invokes a handler.
 
-**90 tools in 17 modules.**
+**91 tools in 18 modules.**
 
 Types describe values after Zod parsing. “Required” comes from the object schema, not from prose.
 “Coerced” marks `z.coerce` parameters, which can accept other input types before conversion.
@@ -20,6 +20,7 @@ mentioned only in descriptions remain descriptions; handler/core validation is n
 | --- | ---: |
 | [alerts.js](#alerts) | 3 |
 | [batch.js](#batch) | 1 |
+| [brief.js](#brief) | 1 |
 | [capture.js](#capture) | 1 |
 | [chart.js](#chart) | 10 |
 | [data.js](#data) | 12 |
@@ -80,6 +81,22 @@ Run an action across multiple symbols and/or timeframes
 | action | string | Yes | No | — | Action to run: screenshot, get&#95;ohlcv, get&#95;strategy&#95;results |
 | delay&#95;ms | number | No | Yes | minimum: 0 | Delay between iterations in ms (default 2000) |
 | ohlcv&#95;count | integer | No | Yes | minimum: 1; maximum: 500 | Bar count for get&#95;ohlcv action (default 100) |
+
+## brief
+
+Source: [src/tools/brief.js](../src/tools/brief.js)
+
+### chart_brief
+
+Multi-symbol brief for session preparation: reads a compact snapshot (last, change over N bars, high/low/range, optional indicator values) for each symbol and ranks them by change. Temporarily switches the active chart through the symbols and always restores the original symbol and timeframe (reported as restored). Does not write files.
+
+| Name | Type | Required | Coerced | Declared constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| symbols | Array&lt;string&gt; | Yes | No | min items: 1; max items: 12 | Symbols to read, 1 to 12 (e.g. &#91;"ES1!", "NQ1!", "MES1!"&#93;) |
+| timeframe | string | No | No | min length: 1 | Timeframe to read every symbol at (e.g. "D", "60"); default: the current timeframe |
+| count | integer | No | Yes | minimum: 1; maximum: 500 | Bars used for the change/range summary (default 20, max 500) |
+| include&#95;indicators | boolean | No | No | — | Include current indicator values for each symbol (default false) |
+| settle&#95;ms | integer | No | Yes | minimum: 0; maximum: 10000 | Extra wait in ms after each symbol loads, so indicators finish (default 1000) |
 
 ## capture
 

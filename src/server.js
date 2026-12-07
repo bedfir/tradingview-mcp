@@ -17,6 +17,7 @@ import { registerTabTools } from './tools/tab.js';
 import { registerSnapshotTools } from './tools/snapshot.js';
 import { registerSnapshotDiffTools } from './tools/snapshot_diff.js';
 import { registerSnapshotTimelineTools } from './tools/snapshot_timeline.js';
+import { registerBriefTools } from './tools/brief.js';
 
 const server = new McpServer(
   {
@@ -32,6 +33,7 @@ TOOL SELECTION GUIDE — use this to pick the right tool:
 Reading your chart:
 - chart_get_state → get symbol, timeframe, all indicator names + entity IDs (call first)
 - chart_snapshot → collect chart context, quote, compact OHLCV and indicator values in one read-only report
+- chart_brief → rank several symbols by change in one call (temporarily switches the chart, always restores it)
 - chart_snapshot_timeline → summarize saved captures chronologically with quote statistics, indicator series and explicit gaps
 - data_get_study_values → get current numeric values from ALL visible indicators (RSI, MACD, BB, EMA, etc.)
 - quote_get → get real-time price snapshot (last, OHLC, volume)
@@ -92,6 +94,7 @@ registerTabTools(server);
 registerSnapshotTools(server);
 registerSnapshotDiffTools(server);
 registerSnapshotTimelineTools(server);
+registerBriefTools(server);
 
 // Startup notice (stderr so it doesn't interfere with MCP stdio protocol)
 process.stderr.write('⚠  tradingview-mcp  |  Unofficial tool. Not affiliated with TradingView Inc. or Anthropic.\n');

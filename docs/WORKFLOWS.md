@@ -59,7 +59,26 @@ Tab reordering is not exposed: the tab bar cannot be reordered programmatically
 5. **Review.** `layout_switch "04 REVIEW"`, take a `capture_screenshot` for your
    journal, and use `draw_list` / `alert_list` to see what is still active.
 
-## 4. Safety notes
+## 4. Morning brief across contracts
+
+`chart_brief` answers "what moved overnight?" in one call. It visits each symbol,
+reads a compact snapshot and ranks them by change over the last N bars:
+
+    tv brief ES1! NQ1! MES1! --timeframe D --count 2
+
+With `--timeframe D --count 2` the change is the last daily bar against the previous
+one. Add `--indicators` to include indicator values, and `--output-dir <folder>` to save
+one snapshot file per symbol (new files only, never overwritten). Run it again the next
+morning into the same folder, then compare a symbol across days with `tv snapshot-diff`
+or `tv snapshot-timeline` (those commands refuse to mix different symbols).
+
+The brief temporarily switches your active chart and puts it back, reporting
+`restored: true`. If it ever reports `restored: false`, the chart stayed on another
+symbol or timeframe and `restore_error` says why. Expect roughly 15 seconds per symbol
+because each chart has to finish loading. Via MCP the tool is `chart_brief`; it never
+writes files.
+
+## 5. Safety notes
 
 - Layout and tab tools change what is displayed and saved in your TradingView
   account. `layout_rename` and `layout_clone` save immediately.
