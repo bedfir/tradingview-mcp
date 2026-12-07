@@ -1,0 +1,70 @@
+# Workflows: organizing a futures session with layouts and tabs
+
+This guide shows how to combine the layout, tab and data tools into a repeatable
+daily routine for futures trading (ES, NQ, MES...). It is about tooling, not
+trading advice: adapt the layout names and steps to your own method.
+
+All examples work from the CLI (`tv ...`) and as MCP tools (the tool name is the
+underscore form, e.g. `layout_switch`).
+
+## 1. Layout = one stage of the day
+
+TradingView saves a layout per workspace (symbols, studies, drawings, panes).
+A common convention is one layout per stage of the session, numbered so they sort
+naturally:
+
+| Layout | Purpose |
+| --- | --- |
+| `00 Macro` | Cross-asset context (indices, rates, dollar, volatility) |
+| `01 PREP` | Bias and key levels for today |
+| `02 EXECUTION` | The instruments you actually trade, 1 to 3 timeframes |
+| `04 REVIEW` | End-of-day review |
+| `05 LAB` | Research and backtests |
+
+Tools involved:
+
+- `layout_list` (`tv layout list`): lists saved layouts with `id`, `url`, `name` and `favorite`.
+- `layout_switch` (`tv layout switch "01 PREP"`): loads a layout by exact name, short URL id or numeric id (a unique partial name also works; ambiguous matches return the candidates instead of guessing).
+- `layout_rename` (`tv layout rename "New name" -l "Old name"`): renames and saves.
+- `layout_clone` (`tv layout clone "Copy name" -l "Source"`): "Save as" to start a variant from a layout you like.
+- `layout_favorite` (`tv layout favorite "01 PREP"`, `--remove` to unstar): stars a layout so it shows first in TradingView's own menu. Idempotent.
+
+Tip: clone before experimenting. `layout_clone` a good layout, change the copy,
+and keep the original untouched.
+
+## 2. Tabs = parallel workspaces
+
+With TradingView Desktop you can keep several chart tabs open, each with its own
+layout (for example Macro in one tab and PREP in another).
+
+- `tab_list` (`tv tab list`): returns each tab with `active`, `symbol`, `layout` and its position in the tab bar. Indices follow the visual tab bar order, not the order TradingView reports internally.
+- `tab_switch` (`tv tab switch <index>`): activates a tab by clicking it in the tab bar, then verifies the switch.
+- `tab_new` / `tab_close`: open or close a tab.
+
+Tab reordering is not exposed: the tab bar cannot be reordered programmatically
+(see `docs/COMPATIBILITY.md`). Arrange tabs by hand once; they keep their order.
+
+## 3. A daily routine
+
+1. **Open the context.** `tab_list`, then `tab_switch` to the Macro tab. Read it:
+   `chart_get_state`, `data_get_study_values`, `quote_get`.
+2. **Prepare levels.** `layout_switch "01 PREP"`, then read levels drawn by your
+   Pine indicators with `data_get_pine_lines`, `data_get_pine_labels` and
+   `data_get_pine_tables` (use `study_filter` to target one indicator).
+3. **Mark what matters.** `draw_shape` for horizontal lines and zones, then
+   `alert_create` for the levels you want to be notified about.
+4. **Switch to execution.** `layout_switch "02 EXECUTION"`. Check each instrument
+   with `chart_set_symbol` / `chart_set_timeframe` if needed, or compare several at once with
+   `batch_run` (`action: "screenshot"` or `"get_ohlcv"`).
+5. **Review.** `layout_switch "04 REVIEW"`, take a `capture_screenshot` for your
+   journal, and use `draw_list` / `alert_list` to see what is still active.
+
+## 4. Safety notes
+
+- Layout and tab tools change what is displayed and saved in your TradingView
+  account. `layout_rename` and `layout_clone` save immediately.
+- Deleting a saved layout is intentionally not exposed as a tool.
+- Replay and trading tools act on TradingView's paper trading only when used
+  inside replay; do not rely on this server for live order execution.
+- After pulling a new version, restart the MCP server in your client so new tools
+  appear.
