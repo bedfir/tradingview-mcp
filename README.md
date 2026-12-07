@@ -307,7 +307,7 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 | `capture_screenshot` | Screenshot (regions: full, chart, strategy_tester) |
 | `batch_run` | Run action across multiple symbols/timeframes |
 | `watchlist_get` / `watchlist_add` | Read/modify watchlist |
-| `layout_list` / `layout_switch` / `layout_rename` | Manage saved layouts (rename saves it; renaming another layout switches to it first) |
+| `layout_list` / `layout_switch` / `layout_rename` / `layout_clone` | Manage saved layouts (rename saves it; clone duplicates under a new name and activates the copy; both switch to another layout first when given a name/ID) |
 | `ui_open_panel` / `ui_click` / `ui_evaluate` | UI automation |
 | `tv_launch` / `tv_health_check` / `tv_discover` | Connection management |
 

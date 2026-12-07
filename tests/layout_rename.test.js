@@ -6,7 +6,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { layoutRename } from '../src/core/ui.js';
+import { layoutRename, layoutClone, layoutSwitch } from '../src/core/ui.js';
 
 const ok = { success: true, layout_id: '1', previous_name: 'Old', name: 'New' };
 
@@ -125,5 +125,96 @@ describe('layoutRename() - injected scripts (executed in a vm)', () => {
     const result = await vm.runInNewContext(script, { window: win, setInterval, clearInterval, setTimeout, Promise, String });
     assert.equal(result.success, false);
     assert.match(result.error, /Save check failed: boom/);
+  });
+});
+
+describe('layoutClone()', () => {
+  const makeSvc = ({ withController = true, onClone } = {}) => {
+    const state = { name: 'Source', uid: 'src1', changed: false };
+    const svc = {
+      _chartWidgetCollection: { metaInfo: { uid: { value: () => state.uid }, name: { value: () => state.name } } },
+      hasChanges: () => state.changed,
+      getSaveAsController: () => (withController ? { _doCloneCurrentLayout: (n) => onClone(state, n) } : {}),
+    };
+    return { state, window: { TradingViewApi: { _saveChartService: svc } } };
+  };
+  const run = async (script, win) => vm.runInNewContext(script, { window: win, setInterval, clearInterval, Promise, String });
+  const deps = (capture) => ({
+    sleep: async () => {},
+    layoutSwitch: async () => ({ success: true }),
+    evaluate: async () => ({ id: 'src1', name: 'Source' }),
+    evaluateAsync: async (s) => { capture.script = s; return { success: true, layout_id: 'new1', source_layout_id: 'src1', source_name: 'Source', name: 'Copy' }; },
+  });
+
+  it('validates new_name like rename', async () => {
+    await assert.rejects(() => layoutClone({}), /new_name is required/);
+    await assert.rejects(() => layoutClone({ new_name: 'x'.repeat(121) }), /too long/);
+    await assert.rejects(() => layoutClone({ new_name: 'a\tb' }), /control characters/);
+  });
+
+  it('clones the active layout without switching', async () => {
+    const cap = {}; const switched = [];
+    const d = { ...deps(cap), layoutSwitch: async ({ name }) => { switched.push(name); return { success: true }; } };
+    const r = await layoutClone({ new_name: ' Copy ', _deps: d });
+    assert.equal(r.action, 'cloned');
+    assert.equal(r.source_layout_id, 'src1');
+    assert.deepEqual(switched, []);
+    assert.ok(cap.script.includes('"Copy"'));
+  });
+
+  it('succeeds when the copy gets a new id and the target name', async () => {
+    const cap = {};
+    await layoutClone({ new_name: 'Copy', _deps: deps(cap) });
+    const { window } = makeSvc({ onClone: (s, n) => { s.name = n; s.uid = 'new1'; } });
+    const res = await run(cap.script, window);
+    assert.deepEqual(JSON.parse(JSON.stringify(res)), { success: true, source_layout_id: 'src1', source_name: 'Source', layout_id: 'new1', name: 'Copy' });
+  });
+
+  it('fails clearly when the clone controller is missing', async () => {
+    const cap = {};
+    await layoutClone({ new_name: 'Copy', _deps: deps(cap) });
+    const { window } = makeSvc({ withController: false, onClone: () => {} });
+    const res = await run(cap.script, window);
+    assert.equal(res.success, false);
+    assert.match(res.error, /Clone controller not available/);
+  });
+
+  it('surfaces a failure result as an error', async () => {
+    const d = { ...deps({}), evaluateAsync: async () => ({ success: false, error: 'nope' }) };
+    await assert.rejects(() => layoutClone({ new_name: 'Copy', _deps: d }), /nope/);
+  });
+});
+
+describe('layoutSwitch() - passes the saved-chart object to TradingView', () => {
+  const charts = [
+    { id: 111, url: 'aaaaaaaa', name: '00 Macro / Contexte' },
+    { id: 222, url: 'bbbbbbbb', name: '05 LAB · Recherche & Backtest' },
+  ];
+  const run = async (target) => {
+    const loaded = [];
+    const win = { TradingViewApi: { getSavedCharts: (cb) => cb(charts), loadChartFromServer: (arg) => loaded.push(arg) } };
+    const deps = {
+      evaluateAsync: async (script) => vm.runInNewContext(script, { window: win, setTimeout, Promise, String }),
+      evaluate: async () => false,
+    };
+    const result = await layoutSwitch({ name: target, _deps: deps });
+    return { loaded, result };
+  };
+
+  it('resolves a partial name and loads the chart object, not an id', async () => {
+    const { loaded, result } = await run('05 LAB');
+    assert.equal(loaded.length, 1);
+    assert.equal(typeof loaded[0], 'object');
+    assert.equal(loaded[0].url, 'bbbbbbbb');
+    assert.equal(result.layout, '05 LAB · Recherche & Backtest');
+  });
+
+  it('resolves a numeric id and a short url id to the same chart object', async () => {
+    assert.equal((await run('111')).loaded[0].url, 'aaaaaaaa');
+    assert.equal((await run('bbbbbbbb')).loaded[0].id, 222);
+  });
+
+  it('reports an unknown layout', async () => {
+    await assert.rejects(() => run('does not exist'), /not found/);
   });
 });

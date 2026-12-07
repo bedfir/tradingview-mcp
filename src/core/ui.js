@@ -126,32 +126,37 @@ export async function layoutList() {
   return { success: true, layout_count: layouts?.layouts?.length || 0, source: layouts?.source, layouts: layouts?.layouts || [], error: layouts?.error };
 }
 
-export async function layoutSwitch({ name }) {
-  const escaped = JSON.stringify(name);
-  const result = await evaluateAsync(`
+export async function layoutSwitch({ name, _deps } = {}) {
+  const d = { evaluateAsync, evaluate, ..._deps };
+  const escaped = JSON.stringify(String(name ?? ''));
+  // Recent TradingView builds expect loadChartFromServer() to receive the saved-chart object
+  // (it reads `.url`), not an ID, so always resolve the object from getSavedCharts first.
+  const result = await d.evaluateAsync(`
     new Promise(function(resolve) {
       try {
         var target = ${escaped};
-        if (/^\\d+$/.test(target)) { window.TradingViewApi.loadChartFromServer(target); resolve({success: true, method: 'loadChartFromServer', id: target, source: 'internal_api'}); return; }
+        var lower = target.toLowerCase();
         window.TradingViewApi.getSavedCharts(function(charts) {
           if (!charts || !Array.isArray(charts)) { resolve({success: false, error: 'getSavedCharts returned no data', source: 'internal_api'}); return; }
-          var match = null;
-          for (var i = 0; i < charts.length; i++) { var cname = charts[i].name || charts[i].title || ''; if (cname === target || cname.toLowerCase() === target.toLowerCase()) { match = charts[i]; break; } }
-          if (!match) { for (var j = 0; j < charts.length; j++) { var cn = (charts[j].name || charts[j].title || '').toLowerCase(); if (cn.indexOf(target.toLowerCase()) !== -1) { match = charts[j]; break; } } }
+          var nameOf = function(c) { return String(c.name || c.title || ''); };
+          var match = null, i;
+          if (/^\\d+$/.test(target) || /^[A-Za-z0-9]{8}$/.test(target)) {
+            for (i = 0; i < charts.length && !match; i++) { if (String(charts[i].id) === target || charts[i].url === target) match = charts[i]; }
+          }
+          for (i = 0; i < charts.length && !match; i++) { if (nameOf(charts[i]).toLowerCase() === lower) match = charts[i]; }
+          for (i = 0; i < charts.length && !match; i++) { if (nameOf(charts[i]).toLowerCase().indexOf(lower) !== -1) match = charts[i]; }
           if (!match) { resolve({success: false, error: 'Layout "' + target + '" not found.', source: 'internal_api'}); return; }
-          var chartId = match.id || match.chartId;
-          window.TradingViewApi.loadChartFromServer(chartId);
-          resolve({success: true, method: 'loadChartFromServer', id: chartId, name: match.name || match.title, source: 'internal_api'});
+          window.TradingViewApi.loadChartFromServer(match);
+          resolve({success: true, method: 'loadChartFromServer', id: match.id, name: nameOf(match), source: 'internal_api'});
         });
         setTimeout(function() { resolve({success: false, error: 'getSavedCharts timed out', source: 'internal_api'}); }, 5000);
       } catch(e) { resolve({success: false, error: e.message, source: 'internal_api'}); }
     })
   `);
   if (!result?.success) throw new Error(result?.error || 'Unknown error switching layout');
-
   // Handle "unsaved changes" confirmation dialog
   await new Promise(r => setTimeout(r, 500));
-  const dismissed = await evaluate(`
+  const dismissed = await d.evaluate(`
     (function() {
       var btns = document.querySelectorAll('button');
       for (var i = 0; i < btns.length; i++) {
@@ -177,14 +182,17 @@ const MAX_LAYOUT_NAME_LENGTH = 120;
  *
  * Uses TradingView's internal rename controller, so no dialog is shown.
  */
-export async function layoutRename({ name, new_name, _deps } = {}) {
-  const d = { evaluate, evaluateAsync, layoutSwitch, sleep: (ms) => new Promise(r => setTimeout(r, ms)), ..._deps };
+function validateNewLayoutName(new_name) {
   const newName = typeof new_name === 'string' ? new_name.trim() : '';
   if (!newName) throw new Error('new_name is required');
   if (newName.length > MAX_LAYOUT_NAME_LENGTH) throw new Error(`new_name is too long (max ${MAX_LAYOUT_NAME_LENGTH} characters)`);
   if (/[\u0000-\u001f\u007f]/.test(newName)) throw new Error('new_name must not contain control characters');
+  return newName;
+}
 
-  if (name) {
+/** Make `name` (layout name or numeric ID) the active layout, switching only when it is not already. */
+async function activateLayout(name, d) {
+  {
     const wanted = String(name).trim();
     const current = await d.evaluate(`
       (function() {
@@ -213,6 +221,12 @@ export async function layoutRename({ name, new_name, _deps } = {}) {
       if (!ready) throw new Error(`Layout "${wanted}" did not become active`);
     }
   }
+}
+
+export async function layoutRename({ name, new_name, _deps } = {}) {
+  const d = { evaluate, evaluateAsync, layoutSwitch, sleep: (ms) => new Promise(r => setTimeout(r, ms)), ..._deps };
+  const newName = validateNewLayoutName(new_name);
+  if (name) await activateLayout(name, d);
 
   const result = await d.evaluateAsync(`
     new Promise(function(resolve) {
@@ -247,6 +261,50 @@ export async function layoutRename({ name, new_name, _deps } = {}) {
   return { ...result, action: 'renamed' };
 }
 
+/**
+ * Duplicate a layout under a new name, without any dialog. Clones the active layout, or first
+ * switches to `name` (a layout name or numeric ID). The copy becomes the active layout and the
+ * source layout is left untouched. Uses TradingView's internal save-as controller.
+ */
+export async function layoutClone({ name, new_name, _deps } = {}) {
+  const d = { evaluate, evaluateAsync, layoutSwitch, sleep: (ms) => new Promise(r => setTimeout(r, ms)), ..._deps };
+  const newName = validateNewLayoutName(new_name);
+  if (name) await activateLayout(name, d);
+
+  const result = await d.evaluateAsync(`
+    new Promise(function(resolve) {
+      try {
+        var target = ${safeString(newName)};
+        var svc = window.TradingViewApi._saveChartService;
+        var meta = svc._chartWidgetCollection.metaInfo;
+        var sourceName = String(meta.name.value());
+        var sourceId = String(meta.uid.value());
+        var ctl = svc.getSaveAsController && svc.getSaveAsController();
+        if (!ctl || typeof ctl._doCloneCurrentLayout !== 'function') {
+          resolve({ success: false, error: 'Clone controller not available in this TradingView build' });
+          return;
+        }
+        ctl._doCloneCurrentLayout(target);
+        var tries = 0;
+        var iv = setInterval(function() {
+          tries++;
+          var cur, id, saved;
+          try { cur = String(meta.name.value()); id = String(meta.uid.value()); saved = !svc.hasChanges(); }
+          catch (err) { clearInterval(iv); resolve({ success: false, source_layout_id: sourceId, source_name: sourceName, error: 'Clone check failed: ' + err.message }); return; }
+          if (cur === target && id !== sourceId && saved) {
+            clearInterval(iv);
+            resolve({ success: true, source_layout_id: sourceId, source_name: sourceName, layout_id: id, name: cur });
+          } else if (tries >= 60) {
+            clearInterval(iv);
+            resolve({ success: false, source_layout_id: sourceId, source_name: sourceName, error: 'Clone did not complete (active layout is "' + cur + '")' });
+          }
+        }, 250);
+      } catch (e) { resolve({ success: false, error: e.message }); }
+    })
+  `);
+  if (!result?.success) throw new Error(result?.error || 'Unknown error cloning layout');
+  return { ...result, action: 'cloned' };
+}
 export async function keyboard({ key, modifiers }) {
   const c = await getClient();
   let mod = 0;
