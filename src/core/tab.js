@@ -19,9 +19,53 @@ import { getClient, reconnectTo, CDP_HOST, CDP_PORT } from '../connection.js';
  */
 export function parseShellTab(text) {
   const raw = String(text || '').trim();
-  const m = raw.match(/^(.+?)\s*[▼▲]?\s*[\d.,]+\s*[−+-]\s*[\d.,]+%\s*\/\s*(.+)$/u);
-  if (!m) return { symbol: null, layout: null, raw };
-  return { symbol: m[1].trim() || null, layout: m[2].trim() || null, raw };
+  // The first "%/" ends the price change (prices may use spaces or NBSP as thousands separators),
+  // so everything after it is the layout name, even if that name contains "/" or "%".
+  const marker = raw.match(/%\s*\/\s*/u);
+  if (!marker) return { symbol: null, layout: null, raw };
+  const head = raw.slice(0, marker.index);
+  const layout = raw.slice(marker.index + marker[0].length).trim();
+  const arrow = head.search(/[▼▲]/u);
+  const symbol = (arrow > 0 ? head.slice(0, arrow) : head.trim().split(/\s+/u)[0]).trim();
+  return { symbol: symbol || null, layout: layout || null, raw };
+}
+
+/**
+ * Match shell tabs to CDP chart tabs. Identity first: a shell tab and a target that share a
+ * layout name, when that name is unique on both sides. Leftovers fall back to the same position,
+ * but only when both lists have the same length. Returns shellIndexForTab[] (null = unmatched).
+ */
+export function matchShellTabs(layoutNames, shell) {
+  const parsed = shell.map(s => parseShellTab(s.text));
+  const count = (arr, v) => arr.filter(x => x === v).length;
+  const shellNames = parsed.map(p => p.layout);
+  const result = new Array(layoutNames.length).fill(null);
+  const used = new Set();
+  shell.forEach((_, si) => {
+    const name = shellNames[si];
+    if (!name || count(shellNames, name) !== 1 || count(layoutNames, name) !== 1) return;
+    const ti = layoutNames.indexOf(name);
+    result[ti] = si;
+    used.add(si);
+  });
+  if (shell.length === layoutNames.length) {
+    layoutNames.forEach((_, ti) => {
+      if (result[ti] === null && !used.has(ti)) { result[ti] = ti; used.add(ti); }
+    });
+  }
+  return result;
+}
+
+/**
+ * CDP lists page targets in most-recently-activated order, which changes on every tab switch.
+ * When every tab is matched to the shell tab bar, reorder by the bar's visual order so that
+ * `index` is stable across calls and matches what the user sees. Otherwise return unchanged.
+ */
+export function orderByShell(tabs) {
+  if (!tabs.length || !tabs.every(t => Number.isInteger(t.shell_index))) return tabs;
+  const sorted = [...tabs].sort((a, b) => a.shell_index - b.shell_index);
+  sorted.forEach((t, i) => { t.index = i; });
+  return sorted;
 }
 
 /** Read the tab bar of the Electron shell: [{ index, active, symbol, layout, raw }]. */
@@ -34,7 +78,7 @@ async function readShellTabs() {
 }
 
 /**
- * List all open chart tabs (CDP page targets), enriched with the active flag,
+ * List all open chart tabs (CDP page targets, in the tab bar's visual order when it can be read), enriched with the active flag,
  * symbol and layout name read from the shell tab bar when it can be matched.
  */
 export async function list() {
@@ -54,23 +98,29 @@ export async function list() {
       is_chart: /tradingview\.com\/chart/i.test(t.url),
     }));
 
-  // Enrich from the shell tab bar. Shell order matches target order in practice, but only
-  // merge when the counts agree; otherwise leave the basic list untouched.
+  // Enrich from the shell tab bar, matching each tab to its CDP target by layout name
+  // (position only as a fallback). Any failure leaves the basic list untouched.
   let activeIndex = null;
   try {
     const shell = (await readShellTabs()) || [];
-    if (shell.length === tabs.length) {
-      shell.forEach((s, i) => {
-        const p = parseShellTab(s.text);
-        tabs[i].active = s.active;
-        tabs[i].symbol = p.symbol;
-        tabs[i].layout = p.layout;
-        if (s.active) activeIndex = i;
-      });
-    }
+    const layoutNames = await Promise.all(tabs.map(t => (t.is_chart
+      ? withTarget(t.id, (evalIn) => evalIn(`String(window.TradingViewApi._saveChartService._chartWidgetCollection.metaInfo.name.value())`)).catch(() => null)
+      : null)));
+    const match = matchShellTabs(layoutNames, shell);
+    match.forEach((si, ti) => {
+      if (si === null) return;
+      const p = parseShellTab(shell[si].text);
+      tabs[ti].active = shell[si].active;
+      tabs[ti].symbol = p.symbol;
+      tabs[ti].layout = layoutNames[ti] || p.layout;
+      tabs[ti].shell_index = si;
+      if (shell[si].active) activeIndex = ti;
+    });
   } catch { /* no shell window: return the basic list */ }
 
-  return { success: true, tab_count: tabs.length, active_index: activeIndex, tabs };
+  const ordered = orderByShell(tabs);
+  if (ordered !== tabs) activeIndex = ordered.findIndex(t => t.active);
+  return { success: true, tab_count: ordered.length, active_index: activeIndex, tabs: ordered };
 }
 
 /**
@@ -335,19 +385,22 @@ export async function switchTab({ index }) {
   // Preferred path: the shell tab bar tells us exactly which tab is active, so click the
   // wanted one and verify. (document.visibilityState alone can report the wrong tab.)
   if (typeof target.active === 'boolean') {
+    const isActive = async () => (await list()).tabs.find(t => t.id === target.id)?.active === true;
     if (!target.active) {
       await withShell(async (evalIn) => {
-        await evalIn(`document.querySelectorAll('.tabs-container .tab')[${idx}].click()`);
+        await evalIn(`document.querySelectorAll('.tabs-container .tab')[${target.shell_index}].click()`);
       });
       let confirmed = false;
       for (let i = 0; i < 10 && !confirmed; i++) {
         await new Promise(r => setTimeout(r, 300));
-        confirmed = (await list()).active_index === idx;
+        confirmed = await isActive();
       }
       if (!confirmed) throw new Error(`Clicked tab ${idx} but it did not become the active tab.`);
     }
     try { await reconnectTo(target.id); }
     catch (e) { throw new Error(`Tab is active but failed to re-attach CDP to it: ${e.message}`); }
+    // Re-verify after attaching: the user (or another call) may have switched tabs meanwhile.
+    if (!(await isActive())) throw new Error(`Tab ${idx} stopped being the active tab while attaching; try again.`);
     return { success: true, action: 'switched', index: idx, tab_id: target.id, chart_id: target.chart_id, layout: target.layout, visually_switched: true };
   }
 
