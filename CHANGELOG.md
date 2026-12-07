@@ -6,6 +6,11 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- `batch_run` now restores the original symbol and timeframe when it finishes, even if an iteration fails, and reports `restored` (plus `restore_error` when the chart could not be returned).
+- `batch_run` action `get_ohlcv` works again: it relied on a chart `exportData` API that recent TradingView builds no longer provide, and now reads bars the same way as `data_get_ohlcv`.
+
 ### Project
 
 - Prepared the repository for public release: package metadata (license, repository, bugs, engines >= 20), repository URLs point to this fork, upstream MIT copyright retained with fork attribution, community files (code of conduct, issue and pull request templates).
