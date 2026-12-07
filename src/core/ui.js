@@ -1,7 +1,7 @@
 /**
  * Core UI automation logic.
  */
-import { evaluate, evaluateAsync, getClient } from '../connection.js';
+import { evaluate, evaluateAsync, getClient, safeString } from '../connection.js';
 
 export async function click({ by, value }) {
   const escaped = JSON.stringify(value);
@@ -167,6 +167,79 @@ export async function layoutSwitch({ name }) {
 
   if (dismissed) await new Promise(r => setTimeout(r, 1000));
   return { success: true, layout: result.name || name, layout_id: result.id, source: result.source, action: 'switched', unsaved_dialog_dismissed: dismissed };
+}
+
+const MAX_LAYOUT_NAME_LENGTH = 120;
+
+/**
+ * Rename a saved layout and save it. Renames the active layout, or first switches
+ * to `name` (a layout name or numeric ID) when it is not the active one.
+ *
+ * Uses TradingView's internal rename controller, so no dialog is shown.
+ */
+export async function layoutRename({ name, new_name, _deps } = {}) {
+  const d = { evaluate, evaluateAsync, layoutSwitch, sleep: (ms) => new Promise(r => setTimeout(r, ms)), ..._deps };
+  const newName = typeof new_name === 'string' ? new_name.trim() : '';
+  if (!newName) throw new Error('new_name is required');
+  if (newName.length > MAX_LAYOUT_NAME_LENGTH) throw new Error(`new_name is too long (max ${MAX_LAYOUT_NAME_LENGTH} characters)`);
+  if (/[\u0000-\u001f\u007f]/.test(newName)) throw new Error('new_name must not contain control characters');
+
+  if (name) {
+    const wanted = String(name).trim();
+    const current = await d.evaluate(`
+      (function() {
+        var m = window.TradingViewApi._saveChartService._chartWidgetCollection.metaInfo;
+        return { id: String(m.uid.value()), name: String(m.name.value()) };
+      })()
+    `);
+    const isCurrent = current && (current.id === wanted || current.name.toLowerCase() === wanted.toLowerCase());
+    if (!isCurrent) {
+      await d.layoutSwitch({ name: wanted });
+      let ready = false;
+      for (let i = 0; i < 40 && !ready; i++) {
+        await d.sleep(250);
+        ready = await d.evaluate(`(function() {
+          try {
+            var m = window.TradingViewApi._saveChartService._chartWidgetCollection.metaInfo;
+            var id = String(m.uid.value()), nm = String(m.name.value()).toLowerCase();
+            return id === ${safeString(wanted)} || nm === ${safeString(wanted.toLowerCase())} || nm.indexOf(${safeString(wanted.toLowerCase())}) !== -1;
+          } catch (e) { return false; }
+        })()`);
+      }
+      if (!ready) throw new Error(`Layout "${wanted}" did not become active`);
+    }
+  }
+
+  const result = await d.evaluateAsync(`
+    new Promise(function(resolve) {
+      try {
+        var target = ${safeString(newName)};
+        var svc = window.TradingViewApi._saveChartService;
+        var meta = svc._chartWidgetCollection.metaInfo;
+        var previous = String(meta.name.value());
+        var id = String(meta.uid.value());
+        var rc = svc.getRenameController && svc.getRenameController();
+        if (!rc || typeof rc._doSaveCurrentLayout !== 'function') {
+          resolve({ success: false, error: 'Rename controller not available in this TradingView build' });
+          return;
+        }
+        rc._doSaveCurrentLayout(target);
+        var tries = 0;
+        var iv = setInterval(function() {
+          tries++;
+          var cur = String(meta.name.value());
+          var saved = !svc.hasChanges();
+          if (cur === target && saved) { clearInterval(iv); resolve({ success: true, layout_id: id, previous_name: previous, name: cur }); }
+          else if (tries >= 40) {
+            clearInterval(iv);
+            resolve({ success: false, layout_id: id, previous_name: previous, error: cur === target ? 'Renamed in the editor but the save was not confirmed' : 'Rename did not complete (name is "' + cur + '")' });
+          }
+        }, 250);
+      } catch (e) { resolve({ success: false, error: e.message }); }
+    })
+  `);
+  if (!result?.success) throw new Error(result?.error || 'Unknown error renaming layout');
+  return { ...result, action: 'renamed' };
 }
 
 export async function keyboard({ key, modifiers }) {

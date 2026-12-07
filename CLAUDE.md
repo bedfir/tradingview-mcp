@@ -77,6 +77,7 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 - `ui_open_panel` → open/close pine-editor, strategy-tester, watchlist, alerts, trading
 - `ui_click` → click buttons by aria-label, text, or data-name
 - `layout_switch` → load a saved layout by name
+- `layout_rename` → rename the active layout (or another by name/ID) and save it
 - `ui_fullscreen` → toggle fullscreen
 - `capture_screenshot` → take a screenshot (regions: "full", "chart", "strategy_tester")
 
