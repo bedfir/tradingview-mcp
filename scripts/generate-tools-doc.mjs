@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+// Generate from real registrations. Importing this module never writes files.
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { z } from 'zod';
+
+const toolsUrl = new URL('../src/tools/', import.meta.url);
+const documentUrl = new URL('../docs/TOOLS.md', import.meta.url);
+const tick = String.fromCharCode(96);
+const code = value => tick + value + tick;
+const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+
+function literal(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\|/g, '&#124;').replace(/\x60/g, '&#96;').replace(/\*/g, '&#42;')
+    .replace(/_/g, '&#95;').replace(/\[/g, '&#91;').replace(/\]/g, '&#93;')
+    .replace(/\\/g, '&#92;').replace(/\r\n|\r|\n/g, '<br>');
+}
+
+function typeLabel(schema) {
+  if (schema.$ref) throw new Error('Unsupported recursive schema: ' + schema.$ref);
+  if (schema.enum) return schema.enum.map(value => JSON.stringify(value)).join(' | ');
+  if (Object.hasOwn(schema, 'const')) return JSON.stringify(schema.const);
+  if (schema.anyOf || schema.oneOf) return (schema.anyOf || schema.oneOf).map(typeLabel).join(' | ');
+  if (Array.isArray(schema.type)) return schema.type.join(' | ');
+  if (schema.type === 'array') return 'Array<' + typeLabel(schema.items || {}) + '>';
+  if (schema.type === 'object') {
+    const required = new Set(schema.required || []);
+    const fields = Object.entries(schema.properties || {}).map(([name, value]) =>
+      name + (required.has(name) ? '' : '?') + ': ' + typeLabel(value));
+    if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
+      fields.push('[key: string]: ' + typeLabel(schema.additionalProperties));
+    } else if (schema.additionalProperties === true || schema.additionalProperties === undefined) {
+      fields.push('[key: string]: unknown');
+    }
+    return '{ ' + fields.join('; ') + ' }';
+  }
+  if (schema.type) return schema.type;
+  if (Object.keys(schema).every(key => ['$schema', 'description', 'title'].includes(key))) return 'unknown';
+  throw new Error('Unsupported parameter schema: ' + JSON.stringify(schema));
+}
+
+function constraints(schema) {
+  const labels = [];
+  for (const [key, label] of [
+    ['minimum', 'minimum'], ['maximum', 'maximum'],
+    ['exclusiveMinimum', 'exclusive minimum'], ['exclusiveMaximum', 'exclusive maximum'],
+    ['minLength', 'min length'], ['maxLength', 'max length'],
+    ['minItems', 'min items'], ['maxItems', 'max items'], ['multipleOf', 'multiple of'],
+    ['pattern', 'pattern'], ['format', 'format'],
+  ]) {
+    if (Object.hasOwn(schema, key)) labels.push(label + ': ' + schema[key]);
+  }
+  if (Object.hasOwn(schema, 'default')) labels.push('schema default: ' + JSON.stringify(schema.default));
+  return labels.join('; ') || '—';
+}
+
+function coerces(schema) {
+  if (schema.def?.coerce) return true;
+  return typeof schema.unwrap === 'function' && coerces(schema.unwrap());
+}
+
+export async function collectTools(directory = toolsUrl) {
+  const files = (await readdir(directory)).filter(file => file.endsWith('.js') && !file.startsWith('_')).sort(compare);
+  if (!files.length) throw new Error('No tool modules found');
+  const tools = [];
+  const names = new Set();
+  const registered = new Set();
+  for (const file of files) {
+    const module = await import(new URL(file, directory).href);
+    const registrars = Object.entries(module).filter(([name]) => /^register.*Tools$/.test(name)).sort(([a], [b]) => compare(a, b));
+    if (!registrars.length) throw new Error(file + ': no registration function');
+    for (const [exportName, register] of registrars) {
+      if (typeof register !== 'function') throw new Error(file + ': invalid registrar ' + exportName);
+      if (registered.has(register)) continue;
+      registered.add(register);
+      const start = tools.length;
+      await register({
+        tool(name, description, schema, handler) {
+          if (!/^[a-z][a-z0-9_]*$/.test(name) || names.has(name)) throw new Error('Invalid or duplicate tool name: ' + name);
+          if (typeof description !== 'string' || !description.trim()) throw new Error(name + ': missing description');
+          if (typeof handler !== 'function') throw new Error(name + ': missing handler');
+          names.add(name);
+          const jsonSchema = z.toJSONSchema(z.object(schema), { io: 'output' });
+          tools.push({ module: file, name, description, jsonSchema,
+            coerced: Object.keys(schema).filter(key => coerces(schema[key])) });
+        },
+      });
+      if (tools.length === start) throw new Error(file + ': empty registration ' + exportName);
+    }
+  }
+  return tools.sort((a, b) => compare(a.module, b.module) || compare(a.name, b.name));
+}
+
+export function renderToolsDoc(tools) {
+  const groups = [...new Set(tools.map(tool => tool.module))].sort(compare);
+  const lines = [
+    '<!-- Generated by scripts/generate-tools-doc.mjs. Do not edit by hand. -->',
+    '# MCP tools', '',
+    'Regenerate: ' + code('node scripts/generate-tools-doc.mjs'),
+    'Check without writing: ' + code('node scripts/generate-tools-doc.mjs --check'), '',
+    'This catalogue comes from the real ' + code('register*Tools') + ' functions in ' + code('src/tools/') + '.',
+    'Generation registers tools on a collector; it never starts the MCP server or invokes a handler.', '',
+    '**' + tools.length + ' tools in ' + groups.length + ' modules.**', '',
+    'Types describe values after Zod parsing. “Required” comes from the object schema, not from prose.',
+    '“Coerced” marks ' + code('z.coerce') + ' parameters, which can accept other input types before conversion.',
+    'Only constraints declared in Zod appear in the constraint column. Defaults and conditional requirements',
+    'mentioned only in descriptions remain descriptions; handler/core validation is not inferred.', '',
+    '## Modules', '',
+    '| Module | Tools |',
+    '| --- | ---: |',
+    ...groups.map(module => '| [' + module + '](#' + module.replace(/\.js$/, '').replace(/_/g, '-') + ') | '
+      + tools.filter(tool => tool.module === module).length + ' |'), '',
+  ];
+  for (const module of groups) {
+    lines.push('## ' + module.replace(/\.js$/, ''), '', 'Source: [src/tools/' + module + '](../src/tools/' + module + ')', '');
+    for (const tool of tools.filter(tool => tool.module === module).sort((a, b) => compare(a.name, b.name))) {
+      lines.push('### ' + tool.name, '', literal(tool.description), '');
+      const parameters = Object.entries(tool.jsonSchema.properties || {});
+      const required = new Set(tool.jsonSchema.required || []);
+      if (!parameters.length) { lines.push('No parameters.', ''); continue; }
+      lines.push('| Name | Type | Required | Coerced | Declared constraints | Description |',
+        '| --- | --- | --- | --- | --- | --- |');
+      for (const [name, schema] of parameters) {
+        lines.push('| ' + [name, typeLabel(schema), required.has(name) ? 'Yes' : 'No',
+          tool.coerced.includes(name) ? 'Yes' : 'No', constraints(schema), schema.description || '—'].map(literal).join(' | ') + ' |');
+      }
+      lines.push('');
+    }
+  }
+  return lines.join('\n');
+}
+
+async function main(args) {
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
+    throw new Error('Usage: node scripts/generate-tools-doc.mjs [--check]');
+  }
+  const tools = await collectTools();
+  const expected = renderToolsDoc(tools);
+  if (args[0] === '--check') {
+    let current;
+    try { current = await readFile(documentUrl, 'utf8'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (current?.replace(/\r\n/g, '\n') !== expected) {
+      throw new Error('docs/TOOLS.md is missing or out of date. Run: node scripts/generate-tools-doc.mjs');
+    }
+    console.log('docs/TOOLS.md is up to date (' + tools.length + ' tools).');
+  } else {
+    await writeFile(documentUrl, expected, 'utf8');
+    console.log('Generated docs/TOOLS.md (' + tools.length + ' tools).');
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
