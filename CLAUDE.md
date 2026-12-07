@@ -1,6 +1,6 @@
 # TradingView MCP — Claude Instructions
 
-84 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222).
+90 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222). Full parameter reference: `docs/TOOLS.md` (generated).
 
 ## Decision Tree — Which Tool When
 
