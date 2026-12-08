@@ -19,6 +19,8 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Added
 
+- **Docker packaging:** Node 22 slim production image, non-root CLI/MCP stdio entrypoint, persistent archive/report and screenshot mounts, offline contract tests and a private host-CDP setup guide. HTTP discovery now resolves hostnames to IP literals to satisfy Chromium Host-header validation.
+
 - **Offline session report:** `tv session-report --output FILE.md first.json [more.json ...]` writes a deterministic Markdown journal from saved snapshots and range archives: input inventory, one section per symbol and timeframe, range table, and an explicit gaps-and-limits section. It never overwrites, escapes Markdown from file text, and adds no MCP tool (still 95 tools).
 - **Offline range archive comparison:** `range_archive_compare` / `tv range-compare` compares two saved reports with matching symbol/resolution, recorded metric differences, period/coverage context and explicit breakout-observation limits. No TradingView connection or file writes.
 

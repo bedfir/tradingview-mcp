@@ -48,7 +48,7 @@ See [RESEARCH.md](RESEARCH.md) for open questions, findings, and related work.
 ## Prerequisites
 
 - **TradingView Desktop app** (paid subscription required for real-time data)
-- **Node.js 20+**
+- **Node.js 20+** for native install, or Docker for the container setup
 - **Claude Code** with MCP support (for MCP tools) or any terminal (for CLI)
 - **macOS, Windows, or Linux**
 
@@ -67,6 +67,14 @@ Gives your AI assistant eyes and hands on your own chart:
 - **Monitor your chart** — stream JSONL from your locally running chart for local monitoring scripts
 - **CLI access** — every MCP tool is also a `tv` CLI command, pipe-friendly with JSON output
 - **Launch TradingView** — auto-detect and launch with debug mode from any platform
+
+## Docker install
+
+Build with `docker build -t tradingview-mcp:local .`, then try
+`docker run --rm --network none tradingview-mcp:local tv --help`.
+No host Node installation is needed. TradingView stays on the host; CDP must
+remain on loopback or the Docker-only host gateway. See [Docker setup](docs/DOCKER.md)
+for Compose, saved files, MCP stdio configuration and platform networking.
 
 ## Install with Claude Code
 

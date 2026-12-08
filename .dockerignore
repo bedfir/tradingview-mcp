@@ -1,0 +1,32 @@
+# Only runtime inputs enter the build context.
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!LICENSE
+!src/
+!src/**
+!docker/
+docker/**
+!docker/entrypoint.sh
+
+# Explicit exclusions also protect against nested local material.
+**/.git
+**/.git/**
+**/node_modules
+**/node_modules/**
+**/.env
+**/.env.*
+tests
+docs
+screenshots
+data
+exports
+snapshots
+session-reports
+**/*.png
+**/*.jpg
+**/*.log
+**/*.test.js
+**/__tests__
