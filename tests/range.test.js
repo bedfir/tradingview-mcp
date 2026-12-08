@@ -68,10 +68,21 @@ describe('getRangeReport', () => {
     const chart = fake({ shapes: [{ id: 'h', name: 'horizontal_line' }, { id: 'a', name: 'rectangle' }, { id: 'b', name: 'rectangle' }] });
     const report = await getRangeReport({ _deps: chart.deps });
     assert.equal(report.entity_id, 'b');
-    assert.deepEqual(report.other_rectangles, ['a']);
+    assert.deepEqual(report.other_ranges, ['a']);
     const explicit = await getRangeReport({ entity_id: 'a', _deps: chart.deps });
     assert.equal(explicit.entity_id, 'a');
     assert.deepEqual(chart.calls, ['b', 'a']);
+  });
+
+  it('accepts date and price range, date range and price range tools and reports the tool', async () => {
+    for (const name of ['LineToolDateAndPriceRange', 'date_and_price_range', 'LineToolDateRange', 'LineToolPriceRange', 'LineToolRectangle']) {
+      const chart = fake({ shapes: [{ id: 'x', name }] });
+      const report = await getRangeReport({ _deps: chart.deps });
+      assert.equal(report.entity_id, 'x', name);
+      assert.equal(report.tool, name);
+    }
+    const trend = fake({ shapes: [{ id: 't', name: 'LineToolTrendLine' }, { id: 'f', name: 'LineToolFibRetracement' }] });
+    await assert.rejects(getRangeReport({ _deps: trend.deps }), /No range drawing found/);
   });
 
   it('flags a rectangle that starts before the loaded history', async () => {
@@ -82,14 +93,14 @@ describe('getRangeReport', () => {
 
   it('fails with clear messages', async () => {
     const reject = (options, pattern) => assert.rejects(getRangeReport(options), pattern);
-    await reject({ _deps: fake({ shapes: [{ id: 'h', name: 'horizontal_line' }] }).deps }, /No rectangle drawing found/);
+    await reject({ _deps: fake({ shapes: [{ id: 'h', name: 'horizontal_line' }] }).deps }, /No range drawing found/);
     await reject({ entity_id: 'zzz', _deps: fake().deps }, /Drawing not found: zzz/);
-    await reject({ entity_id: 'h', _deps: fake({ shapes: [{ id: 'h', name: 'horizontal_line' }] }).deps }, /not a rectangle/);
+    await reject({ entity_id: 'h', _deps: fake({ shapes: [{ id: 'h', name: 'horizontal_line' }] }).deps }, /not a range drawing/);
     await reject({ entity_id: '  ', _deps: fake().deps }, /non-empty string/);
     await reject({ _deps: fake({ points: [{ time: 1, price: 1 }] }).deps }, /two corner points/);
     await reject({ _deps: fake({ points: [{ time: 'x', price: 1 }, { time: 2, price: 2 }] }).deps }, /invalid corner points/);
     await reject({ _deps: fake({ data: null }).deps }, /Could not read bars/);
-    await reject({ _deps: fake({ data: { first_time: 1, inside: [], after: [] } }).deps }, /No bars found inside the rectangle/);
+    await reject({ _deps: fake({ data: { first_time: 1, inside: [], after: [] } }).deps }, /No bars found inside the range/);
   });
 });
 

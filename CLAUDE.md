@@ -55,7 +55,7 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 - `chart_brief` with `symbols: ["ES1!", "NQ1!", "MES1!"]` (optionally `timeframe: "D"`, `count: 2`) → ranked change, last, high/low/range per symbol. It switches the chart and restores it; check `restored`.
 
 ### "Analyze a range I drew"
-- Draw a rectangle around the range (or ask for one with `draw_shape`), then `range_report` (optionally with `entity_id`) → period, zone top/bottom, high/low/range, change, volume, closes inside/above/below the zone, first close outside the zone after it ended. Read-only.
+- Draw a Rectangle or a Date and Price Range around the range (or ask for a rectangle with `draw_shape`), then `range_report` (optionally with `entity_id`) → period, zone top/bottom, high/low/range, change, volume, closes inside/above/below the zone, first close outside the zone after it ended. Read-only.
 - Use `research_window` (from_date / to_date) to look up macro events for that period (economic calendar, central banks, news). Say that events coincide with the range, not that they caused it.
 
 ### "Practice trading with replay"

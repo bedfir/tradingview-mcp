@@ -80,10 +80,10 @@ writes files.
 
 ## 5. Analyze a range you drew
 
-Draw a rectangle around a consolidation (Rectangle tool), then:
+Draw a Rectangle or a Date and Price Range around a consolidation, then:
 
 ```bash
-tv range            # most recent rectangle
+tv range            # most recent rectangle / date-and-price range
 tv range <entity_id>  # a specific one (ids: tv draw list)
 ```
 
