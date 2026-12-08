@@ -6,6 +6,8 @@ import { evaluate as _evaluate, KNOWN_PATHS } from '../connection.js';
 import { listDrawings as _listDrawings, getProperties as _getProperties } from './drawing.js';
 import { getState as _getState } from './chart.js';
 
+export { saveRangeReport, readRangeArchive } from './range_store.js';
+
 const BARS_PATH = KNOWN_PATHS.mainSeriesBars;
 const RANGE_SHAPE = /rect|(date|price)(?:[_ ]?and[_ ]?price)?[_ ]?range/i;
 const MAX_INSIDE_BARS = 5000;
