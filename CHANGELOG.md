@@ -8,6 +8,7 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Fixed
 
+- CLI: the range report command shipped as `tv range`, which silently replaced the existing `tv range` (get or set the visible chart range, `--from` / `--to`). The report is now `tv range-report`, and `tv range` works as before. A test now fails if two CLI modules register the same command name.
 - `batch_run` now restores the original symbol and timeframe when it finishes, even if an iteration fails, and reports `restored` (plus `restore_error` when the chart could not be returned).
 - `batch_run` action `get_ohlcv` works again: it relied on a chart `exportData` API that recent TradingView builds no longer provide, and now reads bars the same way as `data_get_ohlcv`.
 
@@ -17,8 +18,8 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Added
 
-- **Range report on more drawings:** `range_report` / `tv range` now also accepts the Date and Price Range, Date Range and Price Range tools (not only rectangles) and returns the drawing `tool`. `other_rectangles` is renamed `other_ranges`.
-- **Range report:** `range_report` (`tv range [ENTITY_ID]`) measures a rectangle drawn on the chart: period, zone, high/low/range, change, volume, closes inside/above/below the zone and the first close outside it afterwards, plus `research_window` dates for macro lookups. Read-only.
+- **Range report on more drawings:** `range_report` / `tv range-report` now also accepts the Date and Price Range, Date Range and Price Range tools (not only rectangles) and returns the drawing `tool`. `other_rectangles` is renamed `other_ranges`.
+- **Range report:** `range_report` (`tv range-report [ENTITY_ID]`) measures a rectangle drawn on the chart: period, zone, high/low/range, change, volume, closes inside/above/below the zone and the first close outside it afterwards, plus `research_window` dates for macro lookups. Read-only.
 - **Multi-symbol brief:** `chart_brief` (`tv brief ES1! NQ1! MES1! --timeframe D`) reads
   last, change over N bars, high/low/range and optional indicator values for up to 12
   symbols and ranks them by change. The chart is moved through the symbols and always
@@ -33,7 +34,7 @@ so the new tools appear.
 
 ### Added
 
-- **Range report:** `range_report` (`tv range [ENTITY_ID]`) measures a rectangle drawn on the chart: period, zone, high/low/range, change, volume, closes inside/above/below the zone and the first close outside it afterwards, plus `research_window` dates for macro lookups. Read-only.
+- **Range report:** `range_report` (`tv range-report [ENTITY_ID]`) measures a rectangle drawn on the chart: period, zone, high/low/range, change, volume, closes inside/above/below the zone and the first close outside it afterwards, plus `research_window` dates for macro lookups. Read-only.
 - **Layouts:** `layout_rename`, `layout_clone` ("Save as") and `layout_favorite`
   (`tv layout rename|clone|favorite`). `layout_list` now returns `id`, `url` and
   `favorite`. Layouts resolve by id, short URL id, exact name or a unique partial
