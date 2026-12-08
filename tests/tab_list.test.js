@@ -85,3 +85,13 @@ describe('orderByShell()', () => {
     assert.deepEqual(orderByShell([]), []);
   });
 });
+describe('new-tab button selector', () => {
+  it('targets the button itself, not the click-less container div', async () => {
+    const { NEW_TAB_BUTTON_SELECTOR } = await import('../src/core/tab.js');
+    assert.equal(NEW_TAB_BUTTON_SELECTOR, 'button.create-new-tab-button');
+    // The wrapper's class starts with the same words; a substring selector would match it first.
+    const container = '<div class="create-new-tab-button-container"><button class="iconButton create-new-tab-button"></button></div>';
+    assert.ok(container.includes('class="create-new-tab-button-container"'));
+    assert.ok(!NEW_TAB_BUTTON_SELECTOR.includes('[class*='));
+  });
+});

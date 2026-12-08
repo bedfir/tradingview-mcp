@@ -172,6 +172,13 @@ async function isTargetVisible(targetId) {
   }
 }
 
+/**
+ * The new-tab control in the shell. `[class*="create-new-tab"]` also matches the wrapper div
+ * (`create-new-tab-button-container`), which has no click handler: clicking it did nothing, so
+ * tab_new reported a tab that never opened. Only the inner button opens a tab.
+ */
+export const NEW_TAB_BUTTON_SELECTOR = 'button.create-new-tab-button';
+
 /** Find an open new-tab landing page target (shows the layout picker). */
 async function findLandingTarget() {
   const resp = await fetch(await cdpHttpUrl('/json/list', { host: CDP_HOST, port: CDP_PORT }));
@@ -209,7 +216,7 @@ export async function newTab({ layout, name } = {}) {
       const before = await evalIn(`document.querySelectorAll('.tabs-container .tab').length`);
       const clicked = await evalIn(`
         (function() {
-          var btn = document.querySelector('[class*="create-new-tab"]');
+          var btn = document.querySelector(${JSON.stringify(NEW_TAB_BUTTON_SELECTOR)});
           if (!btn) return false;
           btn.click();
           return true;
@@ -226,14 +233,18 @@ export async function newTab({ layout, name } = {}) {
   if (!layout) {
     const state = await list();
     return {
-      success: shellCounts ? shellCounts.after > shellCounts.before : !!landing,
+      success: shellCounts ? shellCounts.after > shellCounts.before && !!landing : !!landing,
       action: 'new_tab_opened',
       note: 'Tab is on the layout picker. Call tab_new with layout: "new" or a saved layout name to open a chart in it.',
       ...state,
     };
   }
 
-  if (!landing) throw new Error('New tab opened but its landing page target was not found.');
+  if (!landing) {
+    throw new Error(shellCounts && shellCounts.after <= shellCounts.before
+      ? 'The new-tab button was clicked but no tab opened (the tab bar still has ' + shellCounts.after + ' tabs).'
+      : 'New tab opened but its landing page target was not found.');
+  }
 
   // Snapshot existing chart targets so we can spot the one the pick creates.
   const beforeResp = await fetch(await cdpHttpUrl('/json/list', { host: CDP_HOST, port: CDP_PORT }));

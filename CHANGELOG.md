@@ -13,6 +13,8 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Fixed
 
+- **`tab_new` opens a tab again (#40):** the shell click used `[class*="create-new-tab"]`, which matches the click-less wrapper div before the real button, so no tab opened while the tool could report success. It now clicks `button.create-new-tab-button`, reports success only when the tab bar grew and a landing page exists, and says so when the click opened nothing.
+
 - `data_get_study_values` (and so `chart_snapshot`) no longer returns the encoded input blob of protected indicators (about 60 KB each): long strings are replaced by an `omitted` marker with their length. Pass `verbose: true` to get the full inputs. Fixes the oversized `panes: "all"` snapshots.
 - Range archives: a report without chart symbol or timeframe now fails with a clear message, and `research_window` must match the period dates (checked on save and when reading a file).
 - CLI: the range report command shipped as `tv range`, which silently replaced the existing `tv range` (get or set the visible chart range, `--from` / `--to`). The report is now `tv range-report`, and `tv range` works as before. A test now fails if two CLI modules register the same command name.
