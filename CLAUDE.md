@@ -64,6 +64,10 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 ### "Compare saved range reports"
 - `range_archive_compare` with `before` and `after` archive envelopes (CLI: `tv range-compare before.json after.json`). Offline. Requires the same exact symbol/resolution. Changes are recorded metric differences; check period, coverage and breakout-observation availability.
 
+
+### "Write a session journal"
+- `tv session-report --output FILE.md a.json b.json ...` (CLI only, no MCP tool). Offline. Auto-detects snapshots and range archives, groups by symbol/timeframe, lists gaps and limits. Refuses to overwrite and fails on any invalid file.
+
 ### "Practice trading with replay"
 1. `replay_start` with `date: "2025-03-01"` → enter replay mode
 2. `replay_step` → advance one bar

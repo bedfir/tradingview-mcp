@@ -100,6 +100,9 @@ Compare two journal entries with `tv range-compare previous.json next.json` (or
 differences explicit and compares recorded metrics offline.
 See [range-report archives](RANGE_ARCHIVES.md) for the format, limits and comparison details.
 
+Turn a day of saved files into one journal page with
+`tv session-report --output day.md snapshot-a.json range.json` (see [session reports](SESSION_REPORTS.md)).
+
 ## 6. Alerts from your indicator levels
 
 ```bash
