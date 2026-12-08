@@ -1,3 +1,4 @@
+import { resolveToolProfile, createProfiledRegistrar, READ_PROFILE_INSTRUCTIONS } from './tool_profiles.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerHealthTools } from './tools/health.js';
@@ -23,6 +24,7 @@ import { registerRangeTools } from './tools/range.js';
 import { registerRangeCompareTools } from './tools/range_compare.js';
 import { registerAlertLevelTools } from './tools/alert_levels.js';
 
+const profile = resolveToolProfile();
 const server = new McpServer(
   {
     name: 'tradingview',
@@ -30,7 +32,7 @@ const server = new McpServer(
     description: 'AI-assisted TradingView chart analysis and Pine Script development via Chrome DevTools Protocol',
   },
   {
-    instructions: `TradingView MCP — tools for reading and controlling a live TradingView Desktop chart.
+    instructions: profile === 'read' ? READ_PROFILE_INSTRUCTIONS : `TradingView MCP — tools for reading and controlling a live TradingView Desktop chart.
 
 TOOL SELECTION GUIDE — use this to pick the right tool:
 
@@ -85,29 +87,33 @@ CONTEXT MANAGEMENT:
   }
 );
 
+// Classify every attempted registration before exposing tools to the transport.
+const toolServer = createProfiledRegistrar(server, profile);
 // Register all tool groups
-registerHealthTools(server);
-registerChartTools(server);
-registerPineTools(server);
-registerDataTools(server);
-registerCaptureTools(server);
-registerDrawingTools(server);
-registerAlertTools(server);
-registerAlertLevelTools(server);
-registerBatchTools(server);
-registerReplayTools(server);
-registerIndicatorTools(server);
-registerWatchlistTools(server);
-registerUiTools(server);
-registerPaneTools(server);
-registerTabTools(server);
-registerSnapshotTools(server);
-registerSnapshotDiffTools(server);
-registerSnapshotTimelineTools(server);
-registerSnapshotReviewTools(server);
-registerBriefTools(server);
-registerRangeTools(server);
-registerRangeCompareTools(server);
+registerHealthTools(toolServer);
+registerChartTools(toolServer);
+registerPineTools(toolServer);
+registerDataTools(toolServer);
+registerCaptureTools(toolServer);
+registerDrawingTools(toolServer);
+registerAlertTools(toolServer);
+registerAlertLevelTools(toolServer);
+registerBatchTools(toolServer);
+registerReplayTools(toolServer);
+registerIndicatorTools(toolServer);
+registerWatchlistTools(toolServer);
+registerUiTools(toolServer);
+registerPaneTools(toolServer);
+registerTabTools(toolServer);
+registerSnapshotTools(toolServer);
+registerSnapshotDiffTools(toolServer);
+registerSnapshotTimelineTools(toolServer);
+registerSnapshotReviewTools(toolServer);
+registerBriefTools(toolServer);
+registerRangeTools(toolServer);
+registerRangeCompareTools(toolServer);
+
+toolServer.assertComplete();
 
 // Startup notice (stderr so it doesn't interfere with MCP stdio protocol)
 process.stderr.write('⚠  tradingview-mcp  |  Unofficial tool. Not affiliated with TradingView Inc. or Anthropic.\n');

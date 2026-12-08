@@ -6,6 +6,10 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ## [Unreleased]
 
+### Added
+
+- **ChatGPT / Codex integration (stdio):** `integrations/chatgpt/stdio.mjs` starts the standard server with all 95 tools (no profile variable to set) and an optional `--read-only` flag that registers only the 32 read tools. It forces loopback CDP and strips inherited API keys and debug variables before the tools load. `src/tool_profiles.js` classifies every tool (a test fails if one is unclassified); in the read profile `chart_snapshot` refuses `panes: "all"` (it moves pane focus) and the instructions say that pane tools only cover the active pane and that `pine_check` sends the source to TradingView's compiler. `integrations/chatgpt/diagnose.mjs` checks the catalogue locally and prints a native Codex config, `WEB.md` documents the private-tunnel route. No HTTP transport and no live web activation: the tunnel login stays with the owner. The default server behavior (95 tools) is unchanged.
+
 ### Changed
 
 - **Integrations folder:** the Claude Code skills and sub-agent moved from `skills/` and `agents/` to `integrations/claude-code/`, with `integrations/README.md` explaining that `src/` stays client-neutral. Added `docs/specs/HTTP_TRANSPORT.md`, a security-first proposal for an optional local HTTP transport (not implemented).
