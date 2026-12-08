@@ -58,6 +58,7 @@ describe('offline Markdown session report', () => {
     assert.equal(first.range_archive_count, 1);
     assert.equal(first.section_count, 2);
     assert.match(first.markdown, /^# Trading session report/);
+    assert.match(first.markdown, /Files:\n\n- a\.json/);
     assert.match(first.markdown, /Generated at 2026-12-08T15:00:00.000Z/);
     assert.match(first.markdown, /Net change: 10 \(10%\)/);
     assert.match(first.markdown, /\| 2026-12-08T09:00:00.000Z to 2026-12-08T11:00:00.000Z \| 100 \| 110 \| 99 \| 111 \| 12 \| 7 \(6.93%\) \| 2 \/ 1 \/ 0 \|/);
@@ -67,6 +68,17 @@ describe('offline Markdown session report', () => {
     assert.ok(first.markdown.indexOf('DEMO:ES') < first.markdown.indexOf('DEMO:NQ'));
     assert.doesNotMatch(first.markdown, /caused by/);
     assert.equal(buildSessionReport({ inputs: inputs() }).markdown.includes('Generated at'), false);
+  });
+
+  it('prints the latest OHLCV summary of a group and escapes it', () => {
+    const ohlcv = (close, pctText) => ({ success: true, bar_count: 20, open: 7580.75, close, high: 7674.5, low: 6898, range: 776.5, change: -339.25, change_pct: pctText, avg_volume: 1612240 });
+    const out = buildSessionReport({ inputs: [
+      { name: 'old.json', value: capture('DEMO:ES', 0, 100, { ohlcv: ohlcv(1, '-1%') }) },
+      { name: 'new.json', value: capture('DEMO:ES', 5, 110, { ohlcv: ohlcv(7241.5, '-4.48%') }) },
+    ] }).markdown;
+    assert.match(out, /OHLCV summary \(20 bars, capture 2026-12-08T12:05:00.000Z\): open 7580.75, close 7241.5, high 7674.5, low 6898, change -339.25 \(-4.48%\)/);
+    assert.ok(!out.includes('close 1,'));
+    assert.ok(!buildSessionReport({ inputs: [{ name: 'n.json', value: capture('DEMO:NQ', 0, 5) }] }).markdown.includes('OHLCV summary'));
   });
 
   it('escapes Markdown from file-controlled text and rejects bad inputs', () => {

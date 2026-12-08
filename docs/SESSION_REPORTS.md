@@ -15,7 +15,8 @@ and names the file; nothing is written in that case.
 
 1. Title, optional generation time, and the list of input files.
 2. One section per symbol and timeframe. Snapshots show the capture window, quote
-   sample count, first/last/min/max quote and net change. A value that cannot be
+   sample count, first/last/min/max quote, net change and, when the latest capture
+   carries one, its OHLCV summary (bars, open/close, high/low, change). A value that cannot be
    computed is printed as `unavailable`, never as 0.
 3. A table of range archives for that section (period, zone, low/high, change, closes
    inside/above/below) and what was observed after each range.

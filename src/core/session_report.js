@@ -77,7 +77,7 @@ export function buildSessionReport({ inputs, title = 'Trading session report', g
   if (generated_at) out.push('Generated at ' + generated_at + '.', '');
   out.push('## Inputs', '',
     '- Snapshots: ' + snapshots.length, '- Range archives: ' + archives.length,
-    '- Instrument / timeframe sections: ' + ordered.length, '');
+    '- Instrument / timeframe sections: ' + ordered.length, '', 'Files:', '');
   for (const entry of [...snapshots, ...archives.map(a => ({ name: a.name }))]) out.push('- ' + md(entry.name));
   out.push('');
 
@@ -92,6 +92,15 @@ export function buildSessionReport({ inputs, title = 'Trading session report', g
         '- Min / max quote: ' + num(group.quote.min) + ' / ' + num(group.quote.max),
         '- Net change: ' + num(group.quote.net_change) + ' (' + pct(group.quote.change_pct) + ')');
       if (group.quote.change_pct_unavailable_reason) out.push('- Percent change unavailable: ' + md(group.quote.change_pct_unavailable_reason));
+      // Latest capture of this group that carries an OHLCV summary.
+      const latest = snapshots.filter(({ report }) => report.chart.symbol === group.symbol && report.chart.resolution === group.resolution
+        && report.chart.chartType === group.chart_type && report.ohlcv?.success === true)
+        .sort((a, b) => compare(a.report.captured_at, b.report.captured_at)).pop();
+      if (latest) {
+        const o = latest.report.ohlcv;
+        out.push('- OHLCV summary (' + o.bar_count + ' bars, capture ' + latest.report.captured_at + '): open ' + num(o.open) + ', close ' + num(o.close)
+          + ', high ' + num(o.high) + ', low ' + num(o.low) + ', change ' + num(o.change) + ' (' + md(num(o.change_pct)) + ')');
+      }
       out.push('');
       if (!group.comparison_available) limits.push(label + ': fewer than two quote samples, so no change over time is available.');
       if (!group.coverage.full_window) limits.push(label + ': quotes do not cover the whole capture window.');
