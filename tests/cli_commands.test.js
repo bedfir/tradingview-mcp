@@ -182,3 +182,18 @@ describe('CLI connection failure', () => {
     assert.match(errorOf(result).error, /CDP|connection/i);
   });
 });
+describe('CLI command registry', () => {
+  it('registers every command name exactly once across the command modules', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const directory = new URL('../src/cli/commands/', import.meta.url);
+    const seen = new Map();
+    for (const file of readdirSync(directory).filter((name) => name.endsWith('.js')).sort()) {
+      const source = readFileSync(new URL(file, directory), 'utf8');
+      for (const match of source.matchAll(/^register\('([^']+)'/gm)) {
+        assert.ok(!seen.has(match[1]), 'Command "' + match[1] + '" is registered in both ' + seen.get(match[1]) + ' and ' + file);
+        seen.set(match[1], file);
+      }
+    }
+    assert.ok(seen.has('range') && seen.has('range-report'));
+  });
+});
