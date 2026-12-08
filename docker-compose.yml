@@ -1,0 +1,52 @@
+{
+  "services": {
+    "tradingview": {
+      "build": {
+        "context": ".",
+        "dockerfile": "Dockerfile"
+      },
+      "image": "tradingview-mcp:local",
+      "init": true,
+      "stdin_open": true,
+      "tty": false,
+      "command": [
+        "mcp"
+      ],
+      "environment": {
+        "TV_CDP_HOST": "${TV_CDP_HOST:-host.docker.internal}",
+        "TV_CDP_PORT": "${TV_CDP_PORT:-9222}"
+      },
+      "extra_hosts": [
+        "host.docker.internal:host-gateway"
+      ],
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:size=64m,mode=1777"
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "${TV_DATA_DIR:-./data}",
+          "target": "/data",
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "screenshots",
+          "target": "/app/screenshots"
+        }
+      ]
+    }
+  },
+  "volumes": {
+    "screenshots": {}
+  }
+}

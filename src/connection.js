@@ -1,4 +1,5 @@
 import CDP from 'chrome-remote-interface';
+import { cdpHttpUrl, cdpEndpoint } from './cdp_http.js';
 
 let client = null;
 let targetInfo = null;
@@ -75,7 +76,7 @@ export async function connect(targetId = null) {
           : 'No TradingView chart target found. Is TradingView open with a chart?');
       }
       targetInfo = target;
-      client = await CDP({ host: CDP_HOST, port: CDP_PORT, target: target.id });
+      client = await CDP({ ...(await cdpEndpoint({ host: CDP_HOST, port: CDP_PORT })), target: target.id });
 
       // Enable required domains
       await client.Runtime.enable();
@@ -108,7 +109,7 @@ export async function reconnectTo(targetId) {
 }
 
 async function findChartTarget() {
-  const resp = await fetch(`http://${CDP_HOST}:${CDP_PORT}/json/list`);
+  const resp = await fetch(await cdpHttpUrl('/json/list', { host: CDP_HOST, port: CDP_PORT }));
   const targets = await resp.json();
   // Prefer targets with tradingview.com/chart in the URL
   return targets.find(t => t.type === 'page' && /tradingview\.com\/chart/i.test(t.url))
@@ -117,7 +118,7 @@ async function findChartTarget() {
 }
 
 async function findTargetById(id) {
-  const resp = await fetch(`http://${CDP_HOST}:${CDP_PORT}/json/list`);
+  const resp = await fetch(await cdpHttpUrl('/json/list', { host: CDP_HOST, port: CDP_PORT }));
   const targets = await resp.json();
   return targets.find(t => t.id === id) || null;
 }

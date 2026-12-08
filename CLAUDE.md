@@ -148,3 +148,12 @@ Claude Code ←→ MCP Server (stdio) ←→ CDP (localhost:9222) ←→ Trading
 ```
 
 Pine graphics path: `study._graphics._primitivesCollection.dwglines.get('lines').get(false)._primitivesDataById`
+
+
+## Docker runtime
+
+See `docs/DOCKER.md` for the non-root image and Compose. Use `IMAGE tv ...` or
+`docker run -i --rm IMAGE mcp` (no TTY). Files are under `/data`; screenshots
+under `/app/screenshots`. Host TradingView is not launched by the container.
+CDP has no authentication: keep it on loopback or the Docker host gateway only;
+never expose it to the LAN. Tool count remains 95; CLI count remains 38.

@@ -1,6 +1,7 @@
 /**
  * Core health/discovery/launch logic.
  */
+import { cdpHttpUrl } from '../cdp_http.js';
 import { getClient, getTargetInfo, evaluate, CDP_HOST, CDP_PORT } from '../connection.js';
 import { existsSync, cpSync, rmSync, readdirSync } from 'fs';
 import { execSync, spawn } from 'child_process';
@@ -223,8 +224,11 @@ function _resolveLaunchDeps(deps) {
 
 async function _probeCdp(cdpPort) {
   const http = await import('http');
+  let url;
+  try { url = await cdpHttpUrl('/json/version', { host: CDP_HOST, port: Number(cdpPort) }); }
+  catch { return null; }
   return new Promise((resolve) => {
-    const req = http.get(`http://${CDP_HOST}:${cdpPort}/json/version`, (res) => {
+    const req = http.get(url, (res) => {
       let data = '';
       res.on('data', (chunk) => data += chunk);
       res.on('end', () => resolve(data));

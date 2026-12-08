@@ -121,3 +121,12 @@ It reads the horizontal levels your Pine indicators draw, keeps the ones closest
   inside replay; do not rely on this server for live order execution.
 - After pulling a new version, restart the MCP server in your client so new tools
   appear.
+
+
+## Docker and saved files
+
+See [Docker setup](DOCKER.md) to run the same CLI and MCP stdio server without
+host Node. Bind your archive/report directory to `/data`; for example,
+`docker compose run --rm -T tradingview tv session-report --output session.md first.json range.json`.
+Offline commands need no TradingView. Live commands reach the host through the
+private CDP routes in that guide; never expose the debug listener to the LAN.
