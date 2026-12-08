@@ -20,6 +20,7 @@ import { registerSnapshotTimelineTools } from './tools/snapshot_timeline.js';
 import { registerSnapshotReviewTools } from './tools/snapshot_review.js';
 import { registerBriefTools } from './tools/brief.js';
 import { registerRangeTools } from './tools/range.js';
+import { registerRangeCompareTools } from './tools/range_compare.js';
 import { registerAlertLevelTools } from './tools/alert_levels.js';
 
 const server = new McpServer(
@@ -73,6 +74,8 @@ Launch: tv_launch → auto-detect and start TradingView with CDP on any platform
 Panes: pane_list, pane_set_layout (s, 2h, 2v, 4, 6, 8), pane_focus, pane_set_symbol
 Tabs: tab_list, tab_new, tab_close, tab_switch
 
+Offline range journal: range_archive_compare accepts two complete archive objects; no preliminary chart call or TradingView connection is needed.
+
 CONTEXT MANAGEMENT:
 - ALWAYS use summary=true on data_get_ohlcv
 - ALWAYS use study_filter on pine tools when you know which indicator you want
@@ -104,6 +107,7 @@ registerSnapshotTimelineTools(server);
 registerSnapshotReviewTools(server);
 registerBriefTools(server);
 registerRangeTools(server);
+registerRangeCompareTools(server);
 
 // Startup notice (stderr so it doesn't interfere with MCP stdio protocol)
 process.stderr.write('⚠  tradingview-mcp  |  Unofficial tool. Not affiliated with TradingView Inc. or Anthropic.\n');

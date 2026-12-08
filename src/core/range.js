@@ -7,6 +7,7 @@ import { listDrawings as _listDrawings, getProperties as _getProperties } from '
 import { getState as _getState } from './chart.js';
 
 export { saveRangeReport, readRangeArchive } from './range_store.js';
+export { compareRangeArchives } from './range_compare.js';
 
 const BARS_PATH = KNOWN_PATHS.mainSeriesBars;
 const RANGE_SHAPE = /rect|(date|price)(?:[_ ]?and[_ ]?price)?[_ ]?range/i;

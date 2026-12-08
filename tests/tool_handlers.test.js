@@ -13,7 +13,22 @@ import { z } from 'zod';
 const toolsUrl = new URL('../src/tools/', import.meta.url);
 const file = fileURLToPath(import.meta.url);
 const pineSource = '//@version=6\nindicator("test")\nplot(close)';
+const rangeArchive = offset => {
+  const from = 1000 + offset * 1000, to = from + 60;
+  return { schema_version: 1, kind: 'range_report', archived_at: '2026-12-08T12:00:00.000Z',
+    report: { success: true, entity_id: 'drawing-' + offset, symbol: 'DEMO:TEST', resolution: '60',
+      tool: 'Rectangle', other_ranges: [], research_window: { from_date: new Date(from * 1000).toISOString().slice(0, 10), to_date: new Date(to * 1000).toISOString().slice(0, 10) },
+      period: { from, to, from_iso: new Date(from * 1000).toISOString(), to_iso: new Date(to * 1000).toISOString(), bars: 2 },
+      zone: { top: 110, bottom: 100, height: 10 },
+      measured: { open: 100, close: 105, high: 109, low: 99, range: 10, change: 5, change_pct: 5, direction: 'up',
+        total_volume: 20, avg_volume: 10, closes_inside_zone: 2, closes_above_zone: 0, closes_below_zone: 0 },
+      breakout: null, bars_checked_after: 0,
+      coverage: { loaded_history_starts: '1970-01-01T00:00:00.000Z', range_starts_before_loaded_history: false, bars_truncated: false },
+    } };
+};
+
 const fixtures = {
+  'range_compare.js': { range_archive_compare: ['compareRangeArchives', { before: rangeArchive(0), after: rangeArchive(1) }] },
   'alerts.js': {
     alert_create: ['create', { condition: 'crossing', price: 105, message: 'Unit test' }],
     alert_list: ['list'],
@@ -319,7 +334,9 @@ async function exercise(mutation = '') {
           invalid.push(['schema rejects non-boolean ' + key, { ...input, [key]: 'false' }]);
         } else if (value && typeof value === 'object') {
           invalid.push(['schema rejects non-object ' + key, { ...input, [key]: null }]);
-          invalid.push(['schema rejects invalid nested time in ' + key, { ...input, [key]: { ...value, time: 'not-a-number' } }]);
+          if (Object.hasOwn(value, 'time')) {
+            invalid.push(['schema rejects invalid nested time in ' + key, { ...input, [key]: { ...value, time: 'not-a-number' } }]);
+          }
         }
       }
       if (name === 'pine_new') invalid.push(['schema rejects unknown script type', { type: 'not-a-script-type' }]);

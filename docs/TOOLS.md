@@ -7,7 +7,7 @@ Check without writing: `node scripts/generate-tools-doc.mjs --check`
 This catalogue comes from the real `register*Tools` functions in `src/tools/`.
 Generation registers tools on a collector; it never starts the MCP server or invokes a handler.
 
-**94 tools in 21 modules.**
+**95 tools in 22 modules.**
 
 Types describe values after Zod parsing. “Required” comes from the object schema, not from prose.
 “Coerced” marks `z.coerce` parameters, which can accept other input types before conversion.
@@ -31,6 +31,7 @@ mentioned only in descriptions remain descriptions; handler/core validation is n
 | [pane.js](#pane) | 4 |
 | [pine.js](#pine) | 12 |
 | [range.js](#range) | 1 |
+| [range_compare.js](#range-compare) | 1 |
 | [replay.js](#replay) | 6 |
 | [snapshot.js](#snapshot) | 1 |
 | [snapshot_diff.js](#snapshot-diff) | 1 |
@@ -565,6 +566,19 @@ Measure a range drawn on the chart: rectangle, date range, price range or date a
 | Name | Type | Required | Coerced | Declared constraints | Description |
 | --- | --- | --- | --- | --- | --- |
 | entity&#95;id | string | No | No | min length: 1 | Drawing id of the range (see draw&#95;list); default: the most recent range drawing on the chart |
+
+## range_compare
+
+Source: [src/tools/range_compare.js](../src/tools/range_compare.js)
+
+### range_archive_compare
+
+Compare two saved version-1 range&#95;report archives offline, requiring matching symbol and resolution. Returns after-minus-before recorded metric differences, period/coverage context and limited breakout observations. Never reads files or connects to TradingView. Combined input limit 10 MiB.
+
+| Name | Type | Required | Coerced | Declared constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| before | { &#91;key: string&#93;: unknown } | Yes | No | — | First complete range&#95;report archive envelope: schema&#95;version, kind, archived&#95;at and report |
+| after | { &#91;key: string&#93;: unknown } | Yes | No | — | Second complete range&#95;report archive envelope; input order defines subtraction direction, not archival timestamps |
 
 ## replay
 

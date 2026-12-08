@@ -234,6 +234,7 @@ Review saved captures from multiple instruments with `tv snapshot-review` or `ch
 | `depth_get` | Order book / depth of market | ~1-2KB |
 | `data_get_strategy_results` / `data_get_trades` / `data_get_equity` | Strategy Tester metrics, trade list (20 per request), equity curve | varies |
 | `range_report` | Measure a rectangle or date-and-price range you drew: period, zone, high/low, change, volume, breakout | ~1KB |
+| `range_archive_compare` | Compare two saved range archives offline, retaining period/coverage context | ~5KB |
 | `chart_brief` | Compact multi-symbol brief ranked by change (switches the chart and restores it) | ~1KB |
 | `chart_snapshot` / `chart_snapshot_diff` / `chart_snapshot_timeline` / `chart_snapshot_review` | One-call chart report, plus offline diff, timeline and multi-symbol review of saved reports | varies |
 
@@ -368,7 +369,7 @@ npm test
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (94 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 36 commands with 74 subcommands)
+- **Transport**: MCP over stdio (95 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 37 commands with 74 subcommands)
 - **Connection**: Chrome DevTools Protocol on localhost:9222
 - **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
 - **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`

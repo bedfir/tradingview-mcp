@@ -31,6 +31,7 @@ import './commands/snapshot_timeline.js';
 import './commands/snapshot_review.js';
 import './commands/brief.js';
 import './commands/range.js';
+import './commands/range_compare.js';
 import './commands/alert_levels.js';
 
 // Run
