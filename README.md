@@ -169,6 +169,7 @@ tv data lines/labels/tables/boxes/strategy/trades/equity/depth/indicator
 tv pine get/set/compile/analyze/check/save/new/open/list/errors/console
 tv draw shape/list/get/remove/clear
 tv alert list/create/delete
+tv alert-levels [--study NAME] [--max N] [--within PCT] [--apply]
 tv watchlist get/add
 tv indicator add/remove/toggle/set/get
 tv layout list/switch
@@ -302,6 +303,7 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 | `draw_shape` | Draw horizontal_line, trend_line, rectangle, text |
 | `draw_list` / `draw_remove_one` / `draw_clear` | Manage drawings |
 | `alert_create` / `alert_list` / `alert_delete` | Manage price alerts |
+| `alerts_from_levels` | Create alerts from the levels Pine indicators draw (dry run unless `apply`) |
 | `capture_screenshot` | Screenshot (regions: full, chart, strategy_tester) |
 | `batch_run` | Run action across multiple symbols/timeframes |
 | `watchlist_get` / `watchlist_add` | Read/modify watchlist |
@@ -351,7 +353,7 @@ npm test
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (92 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 34 commands with 74 subcommands)
+- **Transport**: MCP over stdio (93 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 35 commands with 74 subcommands)
 - **Connection**: Chrome DevTools Protocol on localhost:9222
 - **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
 - **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`

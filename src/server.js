@@ -19,6 +19,7 @@ import { registerSnapshotDiffTools } from './tools/snapshot_diff.js';
 import { registerSnapshotTimelineTools } from './tools/snapshot_timeline.js';
 import { registerBriefTools } from './tools/brief.js';
 import { registerRangeTools } from './tools/range.js';
+import { registerAlertLevelTools } from './tools/alert_levels.js';
 
 const server = new McpServer(
   {
@@ -65,6 +66,7 @@ Replay: replay_start → replay_step → replay_trade → replay_status → repl
 Batch: batch_run → run action across multiple symbols/timeframes
 Drawing: draw_shape → horizontal_line, trend_line, rectangle, text
 Alerts: alert_create, alert_list, alert_delete
+alerts_from_levels → create price alerts from Pine indicator levels (dry run by default; apply=true creates them)
 Launch: tv_launch → auto-detect and start TradingView with CDP on any platform
 Panes: pane_list, pane_set_layout (s, 2h, 2v, 4, 6, 8), pane_focus, pane_set_symbol
 Tabs: tab_list, tab_new, tab_close, tab_switch
@@ -86,6 +88,7 @@ registerDataTools(server);
 registerCaptureTools(server);
 registerDrawingTools(server);
 registerAlertTools(server);
+registerAlertLevelTools(server);
 registerBatchTools(server);
 registerReplayTools(server);
 registerIndicatorTools(server);
