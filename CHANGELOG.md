@@ -18,6 +18,7 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Added
 
+- **Alerts from Pine levels:** `alerts_from_levels` (`tv alert-levels`) turns the horizontal levels drawn by Pine indicators into price alerts: closest levels first, optional `study_filter`, `max_alerts` and `within_pct`, skips levels that already have an active alert. Dry run by default; `apply` creates the alerts.
 - **Range report on more drawings:** `range_report` / `tv range-report` now also accepts the Date and Price Range, Date Range and Price Range tools (not only rectangles) and returns the drawing `tool`. `other_rectangles` is renamed `other_ranges`.
 - **Range report:** `range_report` (`tv range-report [ENTITY_ID]`) measures a rectangle drawn on the chart: period, zone, high/low/range, change, volume, closes inside/above/below the zone and the first close outside it afterwards, plus `research_window` dates for macro lookups. Read-only.
 - **Multi-symbol brief:** `chart_brief` (`tv brief ES1! NQ1! MES1! --timeframe D`) reads

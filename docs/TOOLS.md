@@ -7,7 +7,7 @@ Check without writing: `node scripts/generate-tools-doc.mjs --check`
 This catalogue comes from the real `register*Tools` functions in `src/tools/`.
 Generation registers tools on a collector; it never starts the MCP server or invokes a handler.
 
-**92 tools in 19 modules.**
+**93 tools in 20 modules.**
 
 Types describe values after Zod parsing. “Required” comes from the object schema, not from prose.
 “Coerced” marks `z.coerce` parameters, which can accept other input types before conversion.
@@ -18,6 +18,7 @@ mentioned only in descriptions remain descriptions; handler/core validation is n
 
 | Module | Tools |
 | --- | ---: |
+| [alert_levels.js](#alert-levels) | 1 |
 | [alerts.js](#alerts) | 3 |
 | [batch.js](#batch) | 1 |
 | [brief.js](#brief) | 1 |
@@ -37,6 +38,21 @@ mentioned only in descriptions remain descriptions; handler/core validation is n
 | [tab.js](#tab) | 5 |
 | [ui.js](#ui) | 15 |
 | [watchlist.js](#watchlist) | 4 |
+
+## alert_levels
+
+Source: [src/tools/alert_levels.js](../src/tools/alert_levels.js)
+
+### alerts_from_levels
+
+Turn the horizontal levels drawn by Pine indicators into price alerts: picks the levels closest to the last price, skips levels that already have an alert, and creates "crossing" alerts. Dry run by default (apply=false lists what would be created); apply=true creates alerts in your TradingView account.
+
+| Name | Type | Required | Coerced | Declared constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| study&#95;filter | string | No | No | min length: 1 | Only use levels from indicators whose name contains this text |
+| max&#95;alerts | integer | No | Yes | minimum: 1; maximum: 20 | Maximum number of alerts (closest levels first); default 6 |
+| within&#95;pct | number | No | Yes | maximum: 100; exclusive minimum: 0 | Only levels within this percent of the last price |
+| apply | boolean | No | No | — | true = create the alerts; default false = dry run |
 
 ## alerts
 

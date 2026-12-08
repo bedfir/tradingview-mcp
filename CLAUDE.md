@@ -1,6 +1,6 @@
 # TradingView MCP — Claude Instructions
 
-92 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222). Full parameter reference: `docs/TOOLS.md` (generated).
+93 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222). Full parameter reference: `docs/TOOLS.md` (generated).
 
 ## Decision Tree — Which Tool When
 
@@ -76,6 +76,7 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 - `draw_clear` → remove all
 
 ### "Manage alerts"
+- `alerts_from_levels` → turn the levels drawn by Pine indicators into alerts. Call it first WITHOUT `apply` (dry run: closest levels, side, already-alerted ones), show the list, and only call it with `apply: true` after the user agrees: it creates alerts in their account. Optional: `study_filter`, `max_alerts`, `within_pct`.
 - `alert_create` → set price alert (condition: "crossing", "greater_than", "less_than")
 - `alert_list` → view active alerts
 - `alert_delete` → remove alerts
