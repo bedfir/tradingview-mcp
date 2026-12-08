@@ -24,6 +24,7 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Added
 
+- **Multi-pane snapshot:** `chart_snapshot` accepts `panes: "all"` (CLI `tv snapshot --panes all`) to read every pane of a multi-chart layout instead of only the active one. The focused pane is restored and reported (`restored`), each pane is verified against `pane_list`, and a failing pane makes the result partial instead of failing everything. No new tool.
 - **Docker packaging:** Node 22 slim production image, non-root CLI/MCP stdio entrypoint, persistent archive/report and screenshot mounts, offline contract tests and a private host-CDP setup guide. HTTP discovery now resolves hostnames to IP literals to satisfy Chromium Host-header validation.
 
 - **Offline session report:** `tv session-report --output FILE.md first.json [more.json ...]` writes a deterministic Markdown journal from saved snapshots and range archives: input inventory, one section per symbol and timeframe, range table, and an explicit gaps-and-limits section. It never overwrites, escapes Markdown from file text, and adds no MCP tool (still 95 tools).

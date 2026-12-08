@@ -39,6 +39,10 @@ Use `chart_snapshot` with optional arguments:
 }
 ```
 
+### Multi-chart layouts
+
+By default only the active pane is read. With `"panes": "all"` (CLI: `tv snapshot --panes all`) every pane of a layout such as 2x2 is read in turn. The result has `mode: "all_panes"`, the layout, `original_active_index`, `restored`, and one entry per pane with `index`, `symbol`, `resolution`, `verified`, `error` and a normal schema-version-1 `snapshot`. `verified` is true only when the chart actually read has the symbol that `pane_list` reported for that pane. A pane that fails is reported in place and the result is `partial`. Reading moves the TradingView focus between panes and then restores it; if restoring cannot be confirmed, `restored` is false with a `restore_error`. `--output` is not available with `--panes all` because a saved snapshot describes one chart; save each pane's `snapshot` object separately if you need files.
+
 MCP booleans and numbers must use their JSON types, rather than strings. Restart your MCP server after upgrading to load the new tool.
 
 The public JavaScript API is `snapshot.createSnapshot(options)`, available from `tradingview-mcp/core`.
