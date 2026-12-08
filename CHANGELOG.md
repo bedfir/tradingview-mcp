@@ -8,6 +8,7 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Fixed
 
+- Range archives: a report without chart symbol or timeframe now fails with a clear message, and `research_window` must match the period dates (checked on save and when reading a file).
 - CLI: the range report command shipped as `tv range`, which silently replaced the existing `tv range` (get or set the visible chart range, `--from` / `--to`). The report is now `tv range-report`, and `tv range` works as before. A test now fails if two CLI modules register the same command name.
 - `batch_run` now restores the original symbol and timeframe when it finishes, even if an iteration fails, and reports `restored` (plus `restore_error` when the chart could not be returned).
 - `batch_run` action `get_ohlcv` works again: it relied on a chart `exportData` API that recent TradingView builds no longer provide, and now reads bars the same way as `data_get_ohlcv`.

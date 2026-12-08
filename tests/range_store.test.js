@@ -234,3 +234,25 @@ describe('range-report archives', () => {
   });
 
 });
+
+describe('range-report archive validation details', () => {
+  it('explains a missing chart symbol or timeframe instead of a generic failure', () => {
+    for (const patch of [{ symbol: null }, { resolution: null }, { symbol: '  ' }]) {
+      assert.throws(() => saveRangeReport({ report: { ...report(), ...patch }, output: join(tmpdir(), 'never-created.json'), _deps: deps }),
+        /no chart symbol or timeframe/);
+    }
+    assert.throws(() => saveRangeReport({ report: { ...report(), entity_id: '' }, output: join(tmpdir(), 'never-created.json'), _deps: deps }),
+      /with an entity_id can be archived/);
+  });
+
+  it('requires a research_window that matches the period dates, on save and on read', t => {
+    for (const research_window of [undefined, null, {}, { from_date: '1970-01-02', to_date: '1970-01-01' }, { from_date: '1970-01-01' }]) {
+      const bad = { ...report(), research_window };
+      assert.throws(() => saveRangeReport({ report: bad, output: join(tmpdir(), 'never-created.json'), _deps: deps }), /invalid research_window/);
+    }
+    const directory = folder(t), file = join(directory, 'edited.json');
+    const edited = archive({ ...report(), research_window: undefined });
+    writeFileSync(file, JSON.stringify(edited), 'utf8');
+    assert.throws(() => readRangeArchive(file), /invalid research_window/);
+  });
+});
