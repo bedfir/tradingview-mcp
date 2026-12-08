@@ -7,7 +7,7 @@ Check without writing: `node scripts/generate-tools-doc.mjs --check`
 This catalogue comes from the real `register*Tools` functions in `src/tools/`.
 Generation registers tools on a collector; it never starts the MCP server or invokes a handler.
 
-**93 tools in 20 modules.**
+**94 tools in 21 modules.**
 
 Types describe values after Zod parsing. “Required” comes from the object schema, not from prose.
 “Coerced” marks `z.coerce` parameters, which can accept other input types before conversion.
@@ -34,6 +34,7 @@ mentioned only in descriptions remain descriptions; handler/core validation is n
 | [replay.js](#replay) | 6 |
 | [snapshot.js](#snapshot) | 1 |
 | [snapshot_diff.js](#snapshot-diff) | 1 |
+| [snapshot_review.js](#snapshot-review) | 1 |
 | [snapshot_timeline.js](#snapshot-timeline) | 1 |
 | [tab.js](#tab) | 5 |
 | [ui.js](#ui) | 15 |
@@ -637,6 +638,18 @@ Compare two saved chart&#95;snapshot reports locally. Reports quote, OHLCV-summa
 | --- | --- | --- | --- | --- | --- |
 | before | { &#91;key: string&#93;: unknown } | Yes | No | — | Earlier complete schema-version-1 chart&#95;snapshot JSON report |
 | after | { &#91;key: string&#93;: unknown } | Yes | No | — | Later complete schema-version-1 chart&#95;snapshot JSON report |
+
+## snapshot_review
+
+Source: [src/tools/snapshot_review.js](../src/tools/snapshot_review.js)
+
+### chart_snapshot_review
+
+Review 1 to 100 saved chart&#95;snapshot reports across instruments. Groups by exact symbol, timeframe and chart type, with observed quote changes, coverage windows and explicit gaps. Offline; never connects to TradingView. Input limited to 10 MiB.
+
+| Name | Type | Required | Coerced | Declared constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| reports | Array&lt;{ &#91;key: string&#93;: unknown }&gt; | Yes | No | min items: 1; max items: 100 | Successful schema-version-1 snapshot JSON reports; timestamps must be distinct within each symbol/timeframe/chart-type group |
 
 ## snapshot_timeline
 

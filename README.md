@@ -219,7 +219,7 @@ Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project
 
 ## Tool Reference
 
-This is the guided reference. The complete, generated list of every tool and its parameters is in [docs/TOOLS.md](docs/TOOLS.md).
+Review saved captures from multiple instruments with `tv snapshot-review` or `chart_snapshot_review`; see [offline review](docs/SNAPSHOTS.md#review-saved-captures-across-symbols). This is the guided reference. The complete, generated list of every tool and its parameters is in [docs/TOOLS.md](docs/TOOLS.md).
 
 ### Chart Reading
 
@@ -235,7 +235,7 @@ This is the guided reference. The complete, generated list of every tool and its
 | `data_get_strategy_results` / `data_get_trades` / `data_get_equity` | Strategy Tester metrics, trade list (20 per request), equity curve | varies |
 | `range_report` | Measure a rectangle or date-and-price range you drew: period, zone, high/low, change, volume, breakout | ~1KB |
 | `chart_brief` | Compact multi-symbol brief ranked by change (switches the chart and restores it) | ~1KB |
-| `chart_snapshot` / `chart_snapshot_diff` / `chart_snapshot_timeline` | One-call chart report, plus offline diff and timeline of saved reports | varies |
+| `chart_snapshot` / `chart_snapshot_diff` / `chart_snapshot_timeline` / `chart_snapshot_review` | One-call chart report, plus offline diff, timeline and multi-symbol review of saved reports | varies |
 
 ### Custom Indicator Data (Pine Drawings)
 
@@ -368,7 +368,7 @@ npm test
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (93 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 35 commands with 74 subcommands)
+- **Transport**: MCP over stdio (94 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 36 commands with 74 subcommands)
 - **Connection**: Chrome DevTools Protocol on localhost:9222
 - **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
 - **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`

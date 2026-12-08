@@ -71,6 +71,10 @@ one. Add `--indicators` to include indicator values, and `--output-dir <folder>`
 one snapshot file per symbol (new files only, never overwritten). Run it again the next
 morning into the same folder, then compare a symbol across days with `tv snapshot-diff`
 or `tv snapshot-timeline` (those commands refuse to mix different symbols).
+For a combined offline review, pass the saved files from multiple instruments to
+`tv snapshot-review first-es.json first-nq.json next-es.json next-nq.json`.
+It groups by symbol/timeframe/chart type and reports quote changes over each actual
+capture window, with missing quotes and single observations explicitly identified.
 
 The brief temporarily switches your active chart and puts it back, reporting
 `restored: true`. If it ever reports `restored: false`, the chart stayed on another

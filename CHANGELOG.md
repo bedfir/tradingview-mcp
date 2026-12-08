@@ -18,6 +18,7 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Added
 
+- **Offline multi-symbol snapshot review:** `chart_snapshot_review` / `tv snapshot-review` groups 1 to 100 saved captures by instrument, timeframe and chart type, with sampled quote statistics, actual comparison windows, explicit gaps and single-observation handling. Input is limited to 10 MiB; no chart or network access.
 - **Alerts from Pine levels:** `alerts_from_levels` (`tv alert-levels`) turns the horizontal levels drawn by Pine indicators into price alerts: closest levels first, optional `study_filter`, `max_alerts` and `within_pct`, skips levels that already have an active alert. Dry run by default; `apply` creates the alerts.
 - **Range report on more drawings:** `range_report` / `tv range-report` now also accepts the Date and Price Range, Date Range and Price Range tools (not only rectangles) and returns the drawing `tool`. `other_rectangles` is renamed `other_ranges`.
 - **Range report:** `range_report` (`tv range-report [ENTITY_ID]`) measures a rectangle drawn on the chart: period, zone, high/low/range, change, volume, closes inside/above/below the zone and the first close outside it afterwards, plus `research_window` dates for macro lookups. Read-only.
