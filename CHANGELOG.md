@@ -6,6 +6,10 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ## [Unreleased]
 
+### Changed
+
+- **Client-neutral documentation and configuration:** the agent instructions moved to `AGENTS.md` (the cross-agent convention); `CLAUDE.md` is now a one-line import of it. README, `SETUP_GUIDE.md` and `docs/INTEGRATIONS.md` describe a generic stdio MCP server; `scripts/print-mcp-config.mjs` also prints Cursor, VS Code / Copilot, Gemini CLI and Docker blocks. No server, tool or CLI behavior changed (the tool-selection guide was already sent to every client as MCP `instructions`).
+
 ### Fixed
 
 - Range archives: a report without chart symbol or timeframe now fails with a clear message, and `research_window` must match the period dates (checked on save and when reading a file).

@@ -6,7 +6,7 @@ TradingView Desktop must be running with the debug port enabled (see `README.md`
 Generate configuration with your real checkout path:
 
 ```bash
-node scripts/print-mcp-config.mjs codex      # or: claude | opencode | all
+node scripts/print-mcp-config.mjs codex      # or: claude | opencode | cursor | vscode | gemini | docker | all
 ```
 
 The script only prints; it never edits a client configuration.
@@ -42,6 +42,8 @@ Add to `opencode.json` in the project root or in `~/.config/opencode/`:
 
 ## Claude Code / Claude Desktop
 
+Claude Code: `~/.claude/.mcp.json` or `.mcp.json`. Claude Desktop: `claude_desktop_config.json`.
+
 ```json
 {
   "mcpServers": {
@@ -49,6 +51,50 @@ Add to `opencode.json` in the project root or in `~/.config/opencode/`:
   }
 }
 ```
+
+## Cursor
+
+Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
+
+```json
+{
+  "mcpServers": {
+    "tradingview": { "command": "node", "args": ["C:\\path\\to\\tradingview-mcp\\src\\server.js"] }
+  }
+}
+```
+
+## VS Code / GitHub Copilot
+
+Add to `.vscode/mcp.json` in the workspace (note the `servers` key and the `type`):
+
+```json
+{
+  "servers": {
+    "tradingview": { "type": "stdio", "command": "node", "args": ["C:\\path\\to\\tradingview-mcp\\src\\server.js"] }
+  }
+}
+```
+
+## Gemini CLI
+
+Add to `~/.gemini/settings.json` (or `.gemini/settings.json` in a project):
+
+```json
+{
+  "mcpServers": {
+    "tradingview": { "command": "node", "args": ["C:\\path\\to\\tradingview-mcp\\src\\server.js"] }
+  }
+}
+```
+
+## Any other MCP client
+
+The server is a plain stdio MCP server: command `node`, one argument, the absolute path of `src/server.js`. No environment variable is required. Clients differ only in the file and key names; if yours is not listed, use the Cursor/Claude shape (`mcpServers`) or check its MCP documentation. Client file formats change over time; the generator prints the current shape this project tests.
+
+## Docker (any client)
+
+`node scripts/print-mcp-config.mjs docker` prints a stdio block that runs the local image with `docker run -i --rm`. See [DOCKER.md](DOCKER.md) for the build, the mounts and the private CDP route.
 
 ## Notes
 
@@ -81,7 +127,7 @@ Restart the MCP server through your client after upgrading this checkout so it l
 
 ### Windows paths contain spaces or apostrophes
 
-Generate the configuration for your client with `node scripts/print-mcp-config.mjs codex` (or `claude` / `opencode`) and copy its configuration body. The leading `#` heading is descriptive; omit it when pasting JSON. Keep the complete server path as one argument even when it contains spaces.
+Generate the configuration for your client with `node scripts/print-mcp-config.mjs codex` (or `claude`, `opencode`, `cursor`, `vscode`, `gemini`, `docker`) and copy its configuration body. The leading `#` heading is descriptive; omit it when pasting JSON. Keep the complete server path as one argument even when it contains spaces.
 
 JSON requires escaped backslashes (`\\`). The generator uses double-quoted TOML basic strings for Codex and escapes backslashes and double quotes. Apostrophes are valid inside these double-quoted strings; the single-quoted TOML example above cannot represent a path containing an apostrophe. Avoid manually wrapping paths in extra shell quotes inside an argument array.
 

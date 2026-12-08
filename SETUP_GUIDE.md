@@ -1,6 +1,6 @@
-# Setup Guide for Claude Code
+# Setup Guide for AI Agents
 
-This file is a step-by-step guide for Claude Code (or any LLM agent) to install and configure the TradingView MCP server. If a user asks you to install or set up this project, follow these steps exactly.
+This file is a step-by-step guide for an AI agent (Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any other MCP-capable agent) to install and configure the TradingView MCP server. If a user asks you to install or set up this project, follow these steps exactly.
 
 ## Step 1: Clone and Install
 
@@ -14,7 +14,7 @@ If the user specifies a different install path, use that instead of `~/tradingvi
 
 ## Step 2: Add to MCP Config
 
-Add the server to the user's Claude Code MCP configuration. The config file is at `~/.claude/.mcp.json` (global) or `.mcp.json` (project-level).
+Register the server in the user's MCP client as a stdio server. The server is always `node <INSTALL_PATH>/src/server.js`; only the config file differs per client. Run `node <INSTALL_PATH>/scripts/print-mcp-config.mjs <client>` (`claude`, `codex`, `opencode`, `cursor`, `vscode`, `gemini`, `docker`) to print the exact block for the user's client, and see `docs/INTEGRATIONS.md` for the file locations. For Claude Code the file is `~/.claude/.mcp.json` (global) or `.mcp.json` (project-level); the JSON format is:
 
 ```json
 {
@@ -76,12 +76,12 @@ Linux:
 # or: tradingview --remote-debugging-port=9222
 ```
 
-## Step 4: Restart Claude Code
+## Step 4: Restart the MCP client
 
-The MCP server only loads when Claude Code starts. After adding the config:
+Most clients load MCP servers only at startup. After adding the config:
 
-1. Exit Claude Code (Ctrl+C)
-2. Relaunch Claude Code
+1. Fully quit the client (a window close is not always enough)
+2. Relaunch it
 3. The tradingview MCP server should connect automatically
 
 ## Step 5: Verify Connection
@@ -117,13 +117,13 @@ Then `tv status`, `tv quote`, `tv pine compile`, etc. work from anywhere.
 | `cdp_connected: false` | Launch TradingView with `--remote-debugging-port=9222` |
 | Windows: "Access is denied" launching from `WindowsApps` | Use `tv_launch` (auto copy-fallback) or the manual copy snippet in Step 3 — never `icacls` on WindowsApps |
 | `ECONNREFUSED` | TradingView isn't running or port 9222 is blocked |
-| MCP server not showing in Claude Code | Check `~/.claude/.mcp.json` syntax, restart Claude Code |
+| MCP server not showing in your client | Check the client config syntax and path, then fully restart the client |
 | `tv` command not found | Run `npm link` from the project directory |
 | Tools return stale data | TradingView may still be loading — wait a few seconds |
 | Pine Editor tools fail | Open the Pine Editor panel first (`ui_open_panel pine-editor open`) |
 
 ## What to Read Next
 
-- `CLAUDE.md` — Decision tree for which tool to use when (auto-loaded by Claude Code)
-- `README.md` — Full tool reference (78 MCP tools, 30 CLI commands)
+- `AGENTS.md` — Decision tree for which tool to use when (also sent by the server as MCP instructions)
+- `README.md` — Full tool reference (all MCP tools and CLI commands; generated list in `docs/TOOLS.md`)
 - `RESEARCH.md` — Research context and open questions

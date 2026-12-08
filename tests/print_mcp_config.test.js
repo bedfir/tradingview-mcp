@@ -41,6 +41,32 @@ describe('MCP configuration generator', () => {
     assert.ok(normalize(path).endsWith('/src/server.js'));
   });
 
+  it('prints parseable Cursor, VS Code, Gemini and Docker blocks', () => {
+    for (const client of ['cursor', 'gemini']) {
+      const config = parseConfig(run(client));
+      assert.equal(config.mcpServers.tradingview.command, 'node', client);
+      assert.equal(config.mcpServers.tradingview.args[0], serverPath, client);
+    }
+    const vscode = parseConfig(run('vscode')).servers.tradingview;
+    assert.equal(vscode.type, 'stdio');
+    assert.equal(vscode.command, 'node');
+    assert.equal(vscode.args[0], serverPath);
+    const docker = parseConfig(run('docker')).mcpServers.tradingview;
+    assert.equal(docker.command, 'docker');
+    assert.deepEqual(docker.args.slice(0, 3), ['run', '-i', '--rm']);
+    assert.equal(docker.args.at(-1), 'mcp');
+    assert.ok(!docker.args.includes('-t') && !docker.args.includes('-it'));
+  });
+
+  it('prints parseable JSON for every target in all mode', () => {
+    const output = run('all');
+    const headings = output.split(/\r?\n/).filter(line => line.startsWith('# '));
+    assert.equal(headings.length, 7);
+    for (const name of ['Claude', 'Codex', 'OpenCode', 'Cursor', 'VS Code', 'Gemini', 'Docker']) {
+      assert.ok(headings.some(line => line.includes(name)), name);
+    }
+  });
+
   it('prints the Codex table and escapes its double-quoted TOML path', () => {
     assertCodex(run('codex'), serverPath);
   });
