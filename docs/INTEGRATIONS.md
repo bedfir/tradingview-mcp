@@ -96,6 +96,10 @@ The server is a plain stdio MCP server: command `node`, one argument, the absolu
 
 `node scripts/print-mcp-config.mjs docker` prints a stdio block that runs the local image with `docker run -i --rm`. See [DOCKER.md](DOCKER.md) for the build, the mounts and the private CDP route.
 
+## Client-specific extras
+
+Skills and a sub-agent in Claude Code's format are optional and live in [`integrations/claude-code/`](../integrations/claude-code/README.md). The server needs none of them. A proposed (not implemented) opt-in HTTP transport for clients that cannot run stdio servers is described in [specs/HTTP_TRANSPORT.md](specs/HTTP_TRANSPORT.md).
+
 ## Notes
 
 - Only one client should drive TradingView at a time; the debug port is shared.
