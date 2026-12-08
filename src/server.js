@@ -36,7 +36,7 @@ TOOL SELECTION GUIDE — use this to pick the right tool:
 
 Reading your chart:
 - chart_get_state → get symbol, timeframe, all indicator names + entity IDs (call first)
-- chart_snapshot → collect chart context, quote, compact OHLCV and indicator values in one read-only report
+- chart_snapshot → collect chart context, quote, compact OHLCV and indicator values in one read-only report. Pass panes="all" on a multi-chart layout (2x2 etc.): by default only the active pane is read, so without it you see a fraction of the screen
 - chart_brief → rank several symbols by change in one call (temporarily switches the chart, always restores it)
 - range_report → measure a rectangle drawn on the chart (period, zone, high/low, breakout); use research_window to look up macro events for that period
 - chart_snapshot_review → review saved captures across symbols and timeframes with quote changes and coverage gaps

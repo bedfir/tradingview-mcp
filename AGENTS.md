@@ -7,6 +7,7 @@ These instructions are for any AI agent or MCP client (Claude, Codex, Cursor, Ge
 ## Decision Tree — Which Tool When
 
 ### "What's on my chart right now?"
+A layout can have several panes (check `pane_list`). `chart_get_state`, `quote_get` and `data_get_study_values` read the ACTIVE pane only; `chart_snapshot` with `panes: "all"` reads every pane in one call (it temporarily moves focus and restores it; check `restored`).
 1. `chart_get_state` → symbol, timeframe, chart type, list of all indicators with entity IDs
 2. `data_get_study_values` → current numeric values from all visible indicators (RSI, MACD, BBands, EMAs, etc.)
 3. `quote_get` → real-time price, OHLC, volume for current symbol
