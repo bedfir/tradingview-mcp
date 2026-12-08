@@ -286,9 +286,11 @@ No parameters.
 
 ### data_get_study_values
 
-Get current indicator values from the data window for all visible studies (RSI, MACD, Bollinger Bands, EMAs, custom indicators with plot()).
+Get current indicator values from the data window for all visible studies (RSI, MACD, Bollinger Bands, EMAs, custom indicators with plot()). Long encoded input strings of protected indicators are replaced by an omitted marker unless verbose=true.
 
-No parameters.
+| Name | Type | Required | Coerced | Declared constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| verbose | boolean | No | No | — | Return the full indicator inputs, including long encoded strings of protected indicators (can be tens of KB per indicator) |
 
 ### data_get_trades
 

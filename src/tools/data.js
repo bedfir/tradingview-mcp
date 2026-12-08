@@ -79,8 +79,10 @@ export function registerDataTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
-  server.tool('data_get_study_values', 'Get current indicator values from the data window for all visible studies (RSI, MACD, Bollinger Bands, EMAs, custom indicators with plot()).', {}, async () => {
-    try { return jsonResult(await core.getStudyValues()); }
+  server.tool('data_get_study_values', 'Get current indicator values from the data window for all visible studies (RSI, MACD, Bollinger Bands, EMAs, custom indicators with plot()). Long encoded input strings of protected indicators are replaced by an omitted marker unless verbose=true.', {
+    verbose: boolish().optional().describe('Return the full indicator inputs, including long encoded strings of protected indicators (can be tens of KB per indicator)'),
+  }, async ({ verbose }) => {
+    try { return jsonResult(await core.getStudyValues({ verbose })); }
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 }

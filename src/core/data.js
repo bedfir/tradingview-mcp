@@ -493,7 +493,27 @@ export async function getDepth() {
   return { success: true, bid_levels: data.bids?.length || 0, ask_levels: data.asks?.length || 0, spread: data.spread, bids: data.bids || [], asks: data.asks || [], raw_values: data.raw_values, note: data.note };
 }
 
-export async function getStudyValues() {
+const OPAQUE_INPUT_LIMIT = 200;
+
+// Protected/encrypted indicators carry a large encoded blob in their inputs
+// (tens of KB per call). It is not readable and not useful to an agent, so
+// long strings are replaced by a marker unless the caller asks for verbose.
+export function compactStudyInputs(inputs, { verbose = false } = {}) {
+  if (verbose || !inputs || typeof inputs !== 'object') return inputs;
+  const out = {};
+  for (const [key, value] of Object.entries(inputs)) {
+    if (typeof value === 'string' && value.length > OPAQUE_INPUT_LIMIT) {
+      out[key] = { omitted: true, reason: 'opaque_or_long_string', length: value.length };
+    } else if (value && typeof value === 'object' && typeof value.v === 'string' && value.v.length > OPAQUE_INPUT_LIMIT) {
+      out[key] = { ...value, v: { omitted: true, reason: 'opaque_or_long_string', length: value.v.length } };
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+export async function getStudyValues({ verbose = false } = {}) {
   const data = await evaluate(`
     (function() {
       var chart = window.TradingViewApi._activeChartWidgetWV.value()._chartWidget;
@@ -532,7 +552,8 @@ export async function getStudyValues() {
       return results;
     })()
   `);
-  return { success: true, study_count: data?.length || 0, studies: data || [] };
+  const studies = (data || []).map(st => ({ ...st, inputs: compactStudyInputs(st.inputs, { verbose }) }));
+  return { success: true, study_count: studies.length, studies };
 }
 
 export async function getPineLines({ study_filter, verbose } = {}) {

@@ -64,7 +64,7 @@ const fixtures = {
     data_get_pine_labels: ['getPineLabels', { study_filter: 'Demo', max_labels: 10, verbose: false }],
     data_get_pine_tables: ['getPineTables', { study_filter: 'Demo' }],
     data_get_pine_boxes: ['getPineBoxes', { study_filter: 'Demo', verbose: false }],
-    data_get_study_values: ['getStudyValues'],
+    data_get_study_values: ['getStudyValues', { verbose: false }],
   },
   'drawing.js': {
     draw_shape: ['drawShape', { shape: 'trend_line', point: { time: 1700000000, price: 100 }, point2: { time: 1700000600, price: 105 }, overrides: '{"linecolor":"#ffffff"}', text: 'Unit test' }],
