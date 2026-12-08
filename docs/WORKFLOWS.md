@@ -93,6 +93,10 @@ tv range-report <entity_id>  # a specific one (ids: tv draw list)
 
 The report gives the period, the zone (top, bottom, height), what price did inside it (high, low, range, change, volume, closes inside/above/below), and the first close outside the zone after it ended. It never changes the chart. `research_window` holds the UTC start and end dates: ask your assistant to look up macro events for that window (central banks, economic releases, news). Events that coincide with a range are context, not proof of cause.
 
+Archive a measured zone for your journal with `tv range-report --output "range.json"`.
+Later, `tv range-report --input "range.json"` reads that dated report entirely offline.
+See [range-report archives](RANGE_ARCHIVES.md) for the versioned format and file limits.
+
 ## 6. Alerts from your indicator levels
 
 ```bash
