@@ -47,7 +47,7 @@ range_starts_before_loaded_history are not cleared by saving or reading.
 
 The reader validates the envelope version/type, timestamp and required report
 context, metrics and coverage structure. It rejects a snapshot file, malformed JSON,
-incomplete reports and nonfinite numeric statistics. Reading does not recalculate
+incomplete reports, a `research_window` that does not match the period dates, and nonfinite numeric statistics. Reading does not recalculate
 the statistics or verify their market accuracy; this is a dated saved report.
 
 ## Limits and failures

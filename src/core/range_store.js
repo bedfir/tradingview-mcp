@@ -9,9 +9,11 @@ const canonicalTime = value => {
 };
 
 function validateReport(report) {
-  if (!report || Array.isArray(report) || report.success !== true
-    || !nonempty(report.entity_id) || !nonempty(report.symbol) || !nonempty(report.resolution)) {
-    throw new Error('Only a successful range report with entity_id, symbol and resolution can be archived');
+  if (!report || Array.isArray(report) || report.success !== true || !nonempty(report.entity_id)) {
+    throw new Error('Only a successful range report with an entity_id can be archived');
+  }
+  if (!nonempty(report.symbol) || !nonempty(report.resolution)) {
+    throw new Error('Range report has no chart symbol or timeframe (the chart did not provide them), so it cannot be archived');
   }
   const period = report.period;
   const zone = report.zone;
@@ -21,6 +23,10 @@ function validateReport(report) {
     || Date.parse(period.from_iso) !== period.from * 1000 || Date.parse(period.to_iso) !== period.to * 1000
     || !zone || !['top', 'bottom', 'height'].every(key => finite(zone[key])) || zone.top < zone.bottom || zone.height < 0) {
     throw new Error('Range report has invalid period or zone');
+  }
+  const window = report.research_window;
+  if (!window || window.from_date !== period.from_iso.slice(0, 10) || window.to_date !== period.to_iso.slice(0, 10)) {
+    throw new Error('Range report has an invalid research_window (it must match the period dates)');
   }
   const measured = report.measured;
   if (!measured || !['open', 'close', 'high', 'low', 'range', 'change', 'total_volume', 'avg_volume'].every(key => finite(measured[key]))
