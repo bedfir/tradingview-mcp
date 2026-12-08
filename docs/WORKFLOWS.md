@@ -83,8 +83,8 @@ writes files.
 Draw a Rectangle or a Date and Price Range around a consolidation, then:
 
 ```bash
-tv range            # most recent rectangle / date-and-price range
-tv range <entity_id>  # a specific one (ids: tv draw list)
+tv range-report            # most recent rectangle / date-and-price range
+tv range-report <entity_id>  # a specific one (ids: tv draw list)
 ```
 
 The report gives the period, the zone (top, bottom, height), what price did inside it (high, low, range, change, volume, closes inside/above/below), and the first close outside the zone after it ended. It never changes the chart. `research_window` holds the UTC start and end dates: ask your assistant to look up macro events for that window (central banks, economic releases, news). Events that coincide with a range are context, not proof of cause.

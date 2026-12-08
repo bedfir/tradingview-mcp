@@ -179,6 +179,7 @@ tv replay start/step/stop/status/autoplay/trade
 tv stream quote/bars/values/lines/labels/tables/all
 tv ui click/keyboard/hover/scroll/find/eval/type/panel/fullscreen/mouse
 tv screenshot / discover / ui-state / range / scroll
+tv range-report [ENTITY_ID]
 ```
 
 ## Streaming
@@ -216,7 +217,9 @@ Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project
 | "Draw a level at 24500" | `draw_shape` (horizontal_line) |
 | "Take a screenshot" | `capture_screenshot` |
 
-## Tool Reference (78 MCP tools)
+## Tool Reference
+
+This is the guided reference. The complete, generated list of every tool and its parameters is in [docs/TOOLS.md](docs/TOOLS.md).
 
 ### Chart Reading
 
@@ -226,6 +229,13 @@ Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project
 | `data_get_study_values` | Read current RSI, MACD, BB, EMA values from all indicators | ~500B |
 | `quote_get` | Get latest price, OHLC, volume | ~200B |
 | `data_get_ohlcv` | Get price bars. **Use `summary: true`** for compact stats | 500B (summary) / 8KB (100 bars) |
+| `data_get_indicator` | Indicator info and input values (avoid on protected scripts) | ~1KB |
+| `chart_get_visible_range` | Visible date range (unix timestamps) and bars range | ~200B |
+| `depth_get` | Order book / depth of market | ~1-2KB |
+| `data_get_strategy_results` / `data_get_trades` / `data_get_equity` | Strategy Tester metrics, trade list (20 per request), equity curve | varies |
+| `range_report` | Measure a rectangle or date-and-price range you drew: period, zone, high/low, change, volume, breakout | ~1KB |
+| `chart_brief` | Compact multi-symbol brief ranked by change (switches the chart and restores it) | ~1KB |
+| `chart_snapshot` / `chart_snapshot_diff` / `chart_snapshot_timeline` | One-call chart report, plus offline diff and timeline of saved reports | varies |
 
 ### Custom Indicator Data (Pine Drawings)
 
@@ -252,6 +262,7 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 | `chart_set_visible_range` | Zoom to exact range (unix timestamps) |
 | `symbol_info` / `symbol_search` | Symbol metadata and search |
 | `indicator_set_inputs` / `indicator_toggle_visibility` | Change indicator settings, show/hide |
+| `indicator_search` / `indicator_add` | Search the Indicators dialog and add a result (strategies and community scripts too) |
 
 ### Multi-Pane Layouts
 
@@ -282,6 +293,7 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 | `pine_get_source` | Read current script (**warning: can be 200KB+ for complex scripts**) |
 | `pine_new` | Create blank indicator/strategy/library |
 | `pine_open` / `pine_list_scripts` | Open or list saved scripts |
+| `pine_compile` | Compile / add the current script to the chart |
 | `pine_analyze` | Offline static analysis (no chart needed) |
 | `pine_check` | Server-side compile check (no chart needed) |
 
@@ -301,15 +313,18 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 | Tool | What it does |
 |------|-------------|
 | `draw_shape` | Draw horizontal_line, trend_line, rectangle, text |
-| `draw_list` / `draw_remove_one` / `draw_clear` | Manage drawings |
+| `draw_list` / `draw_get_properties` / `draw_remove_one` / `draw_clear` | Manage drawings (properties and points of one drawing) |
 | `alert_create` / `alert_list` / `alert_delete` | Manage price alerts |
 | `alerts_from_levels` | Create alerts from the levels Pine indicators draw (dry run unless `apply`) |
 | `capture_screenshot` | Screenshot (regions: full, chart, strategy_tester) |
 | `batch_run` | Run action across multiple symbols/timeframes |
-| `watchlist_get` / `watchlist_add` | Read/modify watchlist |
+| `watchlist_get` / `watchlist_add` / `watchlist_add_bulk` / `watchlist_remove` | Read/modify watchlist |
+| `layout_new` | Create a new named blank layout (opens in a new tab) |
 | `layout_list` / `layout_switch` / `layout_rename` / `layout_clone` / `layout_favorite` | Manage saved layouts (list shows each layout's favorite flag; rename saves it; clone duplicates under a new name and activates the copy; favorite adds/removes a favorite by name/ID) |
 | `ui_open_panel` / `ui_click` / `ui_evaluate` | UI automation |
-| `tv_launch` / `tv_health_check` / `tv_discover` | Connection management |
+| `ui_find_element` / `ui_hover` / `ui_keyboard` / `ui_mouse_click` / `ui_scroll` / `ui_type_text` / `ui_fullscreen` | Lower-level UI control: find elements, hover, keys, coordinates, scroll, typing, fullscreen |
+| `tv_ui_state` | Which panels are open and which buttons are enabled |
+| `tv_launch` / `tv_health_check` / `tv_discover` / `tv_update` | Connection management; `tv_update` fast-forwards this install from origin/main (refuses on dirty or non-main checkouts) |
 
 ## Context Management
 

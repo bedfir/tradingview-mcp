@@ -128,7 +128,7 @@ describe('range MCP tool and CLI command', () => {
     assert.deepEqual(received, { entity_id: undefined });
     await command.handler({}, ['r1']);
     assert.deepEqual(received, { entity_id: 'r1' });
-    for (const [options, positionals, pattern] of [[{}, ['a', 'b'], /Usage: tv range/], [{ bogus: true }, [], /Unknown range option/]]) {
+    for (const [options, positionals, pattern] of [[{}, ['a', 'b'], /Usage: tv range-report/], [{ bogus: true }, [], /Unknown range-report option/]]) {
       assert.throws(() => command.handler(options, positionals), (error) => pattern.test(error.message) && error.exitCode === 1);
     }
   });
