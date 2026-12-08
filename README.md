@@ -1,6 +1,6 @@
 # TradingView MCP Bridge
 
-Personal AI assistant for your TradingView Desktop charts. Connects Claude Code to your locally running TradingView app via Chrome DevTools Protocol for AI-assisted chart analysis, Pine Script development, and workflow automation.
+Personal AI assistant for your TradingView Desktop charts. An MCP server (stdio) and CLI that connect any MCP-capable AI agent (Claude, Codex, Cursor, Gemini CLI, VS Code Copilot, OpenCode and others) to your locally running TradingView app via Chrome DevTools Protocol, for AI-assisted chart analysis, Pine Script development, and workflow automation.
 
 > [!WARNING]
 > **This tool is not affiliated with, endorsed by, or associated with TradingView Inc.** It interacts with your locally running TradingView Desktop application via Chrome DevTools Protocol. Review the [Disclaimer](#disclaimer) before use.
@@ -49,7 +49,7 @@ See [RESEARCH.md](RESEARCH.md) for open questions, findings, and related work.
 
 - **TradingView Desktop app** (paid subscription required for real-time data)
 - **Node.js 20+** for native install, or Docker for the container setup
-- **Claude Code** with MCP support (for MCP tools) or any terminal (for CLI)
+- **Any MCP client** that supports stdio servers (for MCP tools), or any terminal (for the `tv` CLI)
 - **macOS, Windows, or Linux**
 
 ## What It Does
@@ -76,11 +76,11 @@ No host Node installation is needed. TradingView stays on the host; CDP must
 remain on loopback or the Docker-only host gateway. See [Docker setup](docs/DOCKER.md)
 for Compose, saved files, MCP stdio configuration and platform networking.
 
-## Install with Claude Code
+## Install with your AI agent
 
-Paste this into Claude Code and it will handle the rest:
+Paste this into your agent and it will handle the rest (see [SETUP_GUIDE.md](SETUP_GUIDE.md)):
 
-> Install the TradingView MCP server. Clone https://github.com/bedfir/tradingview-mcp.git, run npm install, add it to my MCP config at ~/.claude/.mcp.json, and launch TradingView with the debug port. Then verify the connection with tv_health_check.
+> Install the TradingView MCP server. Clone https://github.com/bedfir/tradingview-mcp.git, run npm install, register it in my MCP client configuration as a stdio server (`node <path>/src/server.js`), and launch TradingView with the debug port. Then verify the connection with tv_health_check.
 
 Or follow the manual steps below.
 
@@ -121,9 +121,9 @@ scripts\launch_tv_debug.bat
 **Or use the MCP tool** (auto-detects your install):
 > "Use tv_launch to start TradingView in debug mode"
 
-### 3. Add to Claude Code
+### 3. Add to your MCP client
 
-Add to your Claude Code MCP config (`~/.claude/.mcp.json` or project `.mcp.json`):
+The server is a standard stdio MCP server: `node /path/to/tradingview-mcp/src/server.js`. Most clients accept this JSON:
 
 ```json
 {
@@ -136,11 +136,11 @@ Add to your Claude Code MCP config (`~/.claude/.mcp.json` or project `.mcp.json`
 }
 ```
 
-Replace `/path/to/tradingview-mcp` with your actual path.
+Replace `/path/to/tradingview-mcp` with your actual path. Other clients use a different file or format; print a ready-to-paste block for yours with `node scripts/print-mcp-config.mjs <claude|codex|opencode|cursor|vscode|gemini|docker|all>`. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) for each client, and [docs/DOCKER.md](docs/DOCKER.md) to run it in a container.
 
 ### 4. Verify
 
-Ask Claude: *"Use tv_health_check to verify TradingView is connected"*
+Ask your agent: *"Use tv_health_check to verify TradingView is connected"*
 
 ## CLI
 
@@ -208,11 +208,11 @@ tv stream tables --filter Profiler       # table data monitoring
 tv stream all                            # all panes at once (multi-symbol)
 ```
 
-## How Claude Knows Which Tool to Use
+## How the Agent Knows Which Tool to Use
 
-Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project. It contains a complete decision tree:
+The server sends a tool-selection guide to every MCP client as part of the protocol, and the same decision tree is in [`AGENTS.md`](AGENTS.md) (read automatically by agents that support that convention; `CLAUDE.md` simply imports it). It contains a complete decision tree:
 
-| You say... | Claude uses... |
+| You say... | The agent uses... |
 |------------|---------------|
 | "What's on my chart?" | `chart_get_state` → `data_get_study_values` → `quote_get` |
 | "What levels are showing?" | `data_get_pine_lines` → `data_get_pine_labels` |
@@ -374,7 +374,7 @@ npm test
 ## Architecture
 
 ```
-Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
+AI agent / MCP client  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
 - **Transport**: MCP over stdio (95 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 38 commands with 74 subcommands)
@@ -390,9 +390,9 @@ This project began as a fork of [tradesdontlie/tradingview-mcp](https://github.c
 
 This project is not affiliated with, endorsed by, or associated with:
 - **TradingView Inc.** — TradingView is a trademark of TradingView Inc.
-- **Anthropic** — Claude and Claude Code are trademarks of Anthropic, PBC.
+- **AI vendors and client products** — Claude, Codex, Cursor, Gemini, Copilot and other names are trademarks of their respective owners.
 
-This tool is an independent MCP server that connects to Claude Code via the standard MCP protocol. It does not contain or modify any Anthropic software.
+This tool is an independent MCP server that works with any client through the standard MCP protocol. It does not contain or modify any AI vendor's software.
 
 ## Disclaimer
 

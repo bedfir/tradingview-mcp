@@ -21,7 +21,7 @@ This project connects to a locally running TradingView Desktop instance via Chro
 
 - TradingView's own security (report to TradingView directly)
 - Chrome DevTools Protocol security (report to Google/Chromium)
-- Claude Code or MCP SDK security (report to Anthropic)
+- Security of an AI agent, MCP client or the MCP SDK (report to its vendor)
 
 ## Best Practices for Users
 

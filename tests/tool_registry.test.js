@@ -76,8 +76,8 @@ describe('MCP tool registry (offline)', () => {
     }
   });
 
-  it('registers the tool entries listed in CLAUDE.md', () => {
-    const documentation = readFileSync(new URL('../CLAUDE.md', import.meta.url), 'utf8');
+  it('registers the tool entries listed in AGENTS.md', () => {
+    const documentation = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8');
     // Tool lists and table rows start with a tool name; prose also names parameters.
     const references = [...documentation.matchAll(/^\s*(?:[-*]|\d+\.|\|)\s+\x60([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\x60/gm)]
       .map((match) => match[1]);
@@ -86,5 +86,13 @@ describe('MCP tool registry (offline)', () => {
     for (const name of new Set(references)) {
       assert.ok(names.has(name), 'Documented tool is not registered: ' + name);
     }
+  });
+
+  it('keeps agent instructions in AGENTS.md and CLAUDE.md as a pure import', () => {
+    const agents = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8');
+    const claude = readFileSync(new URL('../CLAUDE.md', import.meta.url), 'utf8');
+    assert.match(agents, /any AI agent or MCP client/);
+    assert.match(claude, /^@AGENTS\.md$/m);
+    assert.ok(claude.length < 400, 'CLAUDE.md must not duplicate the instructions');
   });
 });
