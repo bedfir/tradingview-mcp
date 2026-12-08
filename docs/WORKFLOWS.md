@@ -95,7 +95,10 @@ The report gives the period, the zone (top, bottom, height), what price did insi
 
 Archive a measured zone for your journal with `tv range-report --output "range.json"`.
 Later, `tv range-report --input "range.json"` reads that dated report entirely offline.
-See [range-report archives](RANGE_ARCHIVES.md) for the versioned format and file limits.
+Compare two journal entries with `tv range-compare previous.json next.json` (or
+`range_archive_compare` with archive objects). The report keeps period and coverage
+differences explicit and compares recorded metrics offline.
+See [range-report archives](RANGE_ARCHIVES.md) for the format, limits and comparison details.
 
 ## 6. Alerts from your indicator levels
 
