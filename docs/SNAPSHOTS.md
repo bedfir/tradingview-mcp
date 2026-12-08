@@ -114,3 +114,60 @@ The default output limit is 100 indicator-field series; `max_series` must be an 
 These are observed samples, not interpolated prices or an atomic exchange feed. Indicator IDs remain session-specific even within one target: markers and gaps must be checked before interpreting a value series as continuous. Timeline tests use saved fixtures, actual CLI file reads and real MCP exchanges over an in-memory transport.
 
 The CLI waits for JSON output to finish writing before exiting, including for large timeline results redirected into a pipe. The regression test emits more than 1 MiB; Linux CI also checks its byte count through a shell pipe.
+
+## Review saved captures across symbols
+
+Use the snapshot files saved by a daily brief to review several instruments in one
+offline report:
+
+    tv snapshot-review "day-1 ES.json" "day-1 NQ.json" "day-2 ES.json" "day-2 NQ.json"
+
+Pass the actual generated filenames as separate arguments. The command accepts 1
+to 100 regular JSON files; quote paths containing spaces. It uses the same UTF-8
+and BOM-marked UTF-16LE reader as snapshot-diff. It does not write or change files,
+start TradingView, switch charts, or contact any server.
+
+The result groups captures by exact symbol, resolution and chart type. Different
+contracts, timeframes or chart types remain separate. Input order does not matter;
+groups and their quote points have deterministic order. Two captures with the same
+UTC captured_at in the same group are rejected, including a file supplied twice.
+Different groups can share a timestamp.
+
+Each group includes:
+
+- snapshot_count, from and to for all its captures.
+- quote.first, last, min and max from the available captured quotes. These are
+  sampled quotes, not the high/low of all price bars between captures.
+- quote.net_change and change_pct between the first and last available quotes.
+  Percentage change uses the absolute first price; it is null for a zero first
+  price. quote.change_pct_unavailable_reason explains an unavailable percentage, including a zero starting price. A single quote has null changes rather than an invented zero return.
+- coverage with the available sample count, missing quote count, actual first and
+  last quote timestamps, and full_window. Missing endpoint quotes can shorten the
+  comparison interval; those timestamps show the interval actually measured.
+- Chronological points with null for missing quotes and explicit gaps. Prices are
+  not interpolated. A group without quotes retains its context and null statistics.
+- comparison_available, true when at least two quote samples yield a finite
+  difference, and partial for source partial results, missing quotes or arithmetic
+  overflow. A complete single capture is not partial; comparison_available is false.
+
+The top-level group_count, comparison_count and uncompared_count make incomplete
+groups visible. partial is true if any group is partial. A partial review still
+returns success and CLI exit 0; check coverage before interpreting changes.
+Each group's comparison uses its own observed interval. The output does not rank
+instruments with different capture windows. Indicator histories and OHLCV window
+comparisons remain available through snapshot-timeline and snapshot-diff.
+
+All reports must pass the existing schema-version-1 snapshot validation and have a
+non-negative integer chartType. One malformed report fails the review with CLI exit
+1. Validation and duplicate errors identify the original reports[i] indices; CLI errors also name the corresponding files. Two identical copies of a capture count as a duplicate too. The input limit is 10 MiB for the combined files and for the serialized JSON
+report array, checked separately; individual files retain the existing 10 MiB
+reader limit.
+
+Via MCP, call chart_snapshot_review with reports set to an array of complete
+snapshot JSON objects, rather than file paths or text wrappers. It never reads
+local files. The JavaScript API is snapshot.reviewSnapshots({ reports }). Restart
+your MCP server after updating to register the new tool.
+
+Tests cover grouped quote statistics, independent capture windows, missing data,
+single observations, duplicate timestamps, input limits, unchanged files, CLI
+encoding/error handling and real MCP exchanges over an in-memory transport.

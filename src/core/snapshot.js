@@ -5,6 +5,7 @@ import { getTargetInfo } from '../connection.js';
 export { compareSnapshots } from './snapshot_diff.js';
 export { readSnapshot, saveSnapshot } from './snapshot_store.js';
 export { summarizeSnapshots } from './snapshot_timeline.js';
+export { reviewSnapshots } from './snapshot_review.js';
 
 function chartKey(state) {
   if (state?.success !== true || typeof state.symbol !== 'string' || !state.symbol.trim()
