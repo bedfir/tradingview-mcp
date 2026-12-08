@@ -8,6 +8,7 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Changed
 
+- **Integrations folder:** the Claude Code skills and sub-agent moved from `skills/` and `agents/` to `integrations/claude-code/`, with `integrations/README.md` explaining that `src/` stays client-neutral. Added `docs/specs/HTTP_TRANSPORT.md`, a security-first proposal for an optional local HTTP transport (not implemented).
 - **Client-neutral documentation and configuration:** the agent instructions moved to `AGENTS.md` (the cross-agent convention); `CLAUDE.md` is now a one-line import of it. README, `SETUP_GUIDE.md` and `docs/INTEGRATIONS.md` describe a generic stdio MCP server; `scripts/print-mcp-config.mjs` also prints Cursor, VS Code / Copilot, Gemini CLI and Docker blocks. No server, tool or CLI behavior changed (the tool-selection guide was already sent to every client as MCP `instructions`).
 
 ### Fixed
