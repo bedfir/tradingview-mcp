@@ -30,9 +30,10 @@ export function readJsonFile(path, kind) {
   } catch (error) { throw new Error('Could not read ' + kind.toLowerCase() + ' JSON from ' + path + ': ' + error.message, { cause: error }); }
 }
 
-export function saveJsonExclusive({ value, output, kind, tag, _deps }) {
+export function saveJsonExclusive({ value, text, output, kind, tag, _deps }) {
   const path = prepareJsonOutput(output, kind);
-  const json = JSON.stringify(value, null, 2) + '\n';
+  // `text` publishes preformatted UTF-8 text (for example Markdown) with the same no-overwrite guarantees.
+  const json = text !== undefined ? text : JSON.stringify(value, null, 2) + '\n';
   const bytes = Buffer.byteLength(json, 'utf8');
   if (bytes > MAX_JSON_BYTES) throw new Error(kind + ' output exceeds the 10 MiB limit');
   const temporary = join(dirname(path), '.tv-' + tag + '-' + randomUUID() + '.tmp');

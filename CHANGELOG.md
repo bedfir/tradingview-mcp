@@ -19,6 +19,7 @@ All notable changes to this fork of `tradesdontlie/tradingview-mcp`. Format foll
 
 ### Added
 
+- **Offline session report:** `tv session-report --output FILE.md first.json [more.json ...]` writes a deterministic Markdown journal from saved snapshots and range archives: input inventory, one section per symbol and timeframe, range table, and an explicit gaps-and-limits section. It never overwrites, escapes Markdown from file text, and adds no MCP tool (still 95 tools).
 - **Offline range archive comparison:** `range_archive_compare` / `tv range-compare` compares two saved reports with matching symbol/resolution, recorded metric differences, period/coverage context and explicit breakout-observation limits. No TradingView connection or file writes.
 
 - **Range-report archives:** `tv range-report --output FILE` saves a versioned report without overwriting; `tv range-report --input FILE` reads it offline with its archive timestamp and coverage metadata. Explicit API save/read helpers share bounded atomic JSON persistence with snapshots.

@@ -219,7 +219,7 @@ Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project
 
 ## Tool Reference
 
-Review saved captures from multiple instruments with `tv snapshot-review` or `chart_snapshot_review`; see [offline review](docs/SNAPSHOTS.md#review-saved-captures-across-symbols). This is the guided reference. The complete, generated list of every tool and its parameters is in [docs/TOOLS.md](docs/TOOLS.md).
+Write an offline Markdown journal from saved captures and range archives with `tv session-report` (see [session reports](docs/SESSION_REPORTS.md)). Review saved captures from multiple instruments with `tv snapshot-review` or `chart_snapshot_review`; see [offline review](docs/SNAPSHOTS.md#review-saved-captures-across-symbols). This is the guided reference. The complete, generated list of every tool and its parameters is in [docs/TOOLS.md](docs/TOOLS.md).
 
 ### Chart Reading
 
@@ -369,7 +369,7 @@ npm test
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (95 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 37 commands with 74 subcommands)
+- **Transport**: MCP over stdio (95 tools, see [docs/TOOLS.md](docs/TOOLS.md)) + CLI (`tv` command, 38 commands with 74 subcommands)
 - **Connection**: Chrome DevTools Protocol on localhost:9222
 - **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
 - **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`
