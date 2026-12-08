@@ -3,7 +3,7 @@ import { getRangeReport } from '../../core/range.js';
 
 export function createRangeCommand({ range = getRangeReport } = {}) {
   return {
-    description: 'Measure a rectangle drawn on the chart: tv range [ENTITY_ID] (default: the most recent rectangle)',
+    description: 'Measure a range drawn on the chart (rectangle or date and price range): tv range [ENTITY_ID] (default: the most recent one)',
     options: {},
     handler: (options, positionals = []) => {
       try {

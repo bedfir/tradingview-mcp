@@ -543,11 +543,11 @@ Source: [src/tools/range.js](../src/tools/range.js)
 
 ### range_report
 
-Measure a rectangle drawn on the chart (the last one, or the given entity&#95;id): period, zone top/bottom, high/low/range, change, volume, closes inside/above/below the zone, and the first close outside the zone after it ended. Returns research&#95;window dates to look up macro events for that period. Read-only: never changes the chart.
+Measure a range drawn on the chart: rectangle, date range, price range or date and price range (the last one, or the given entity&#95;id): period, zone top/bottom, high/low/range, change, volume, closes inside/above/below the zone, and the first close outside the zone after it ended. Returns research&#95;window dates to look up macro events for that period. Read-only: never changes the chart.
 
 | Name | Type | Required | Coerced | Declared constraints | Description |
 | --- | --- | --- | --- | --- | --- |
-| entity&#95;id | string | No | No | min length: 1 | Drawing id of the rectangle (see draw&#95;list); default: the most recent rectangle on the chart |
+| entity&#95;id | string | No | No | min length: 1 | Drawing id of the range (see draw&#95;list); default: the most recent range drawing on the chart |
 
 ## replay
 

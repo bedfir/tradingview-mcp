@@ -1,13 +1,13 @@
 /**
- * Range report: reads a rectangle drawn on the chart and measures what price did
- * inside it (and right after it). Read-only: it never changes the chart.
+ * Range report: reads a range drawn on the chart (rectangle, date range, price range,
+ * date and price range) and measures what price did inside it (and right after it). Read-only: it never changes the chart.
  */
 import { evaluate as _evaluate, KNOWN_PATHS } from '../connection.js';
 import { listDrawings as _listDrawings, getProperties as _getProperties } from './drawing.js';
 import { getState as _getState } from './chart.js';
 
 const BARS_PATH = KNOWN_PATHS.mainSeriesBars;
-const RECTANGLE = /rect/i;
+const RANGE_SHAPE = /rect|(date|price)(?:[_ ]?and[_ ]?price)?[_ ]?range/i;
 const MAX_INSIDE_BARS = 5000;
 const MAX_AFTER_BARS = 200;
 
@@ -47,23 +47,23 @@ export async function getRangeReport({ entity_id, _deps } = {}) {
   }
 
   const listed = await deps.listDrawings();
-  const rectangles = (listed.shapes || []).filter((shape) => RECTANGLE.test(shape.name || ''));
+  const ranges = (listed.shapes || []).filter((shape) => RANGE_SHAPE.test(shape.name || ''));
   let id = entity_id?.trim();
   if (id) {
     const match = (listed.shapes || []).find((shape) => shape.id === id);
     if (!match) throw new Error('Drawing not found: ' + id);
-    if (!RECTANGLE.test(match.name || '')) throw new Error('Drawing ' + id + ' is a ' + match.name + ', not a rectangle');
+    if (!RANGE_SHAPE.test(match.name || '')) throw new Error('Drawing ' + id + ' is a ' + match.name + ', not a range drawing (rectangle, date range, price range or date and price range)');
   } else {
-    if (rectangles.length === 0) throw new Error('No rectangle drawing found on the chart. Draw one with the Rectangle tool (or draw_shape) around the range.');
-    id = rectangles[rectangles.length - 1].id;
+    if (ranges.length === 0) throw new Error('No range drawing found on the chart. Draw a Rectangle or a Date and Price Range around the range (or use draw_shape with a rectangle).');
+    id = ranges[ranges.length - 1].id;
   }
 
   const props = await deps.getProperties({ entity_id: id });
   const points = props.points || [];
-  if (points.length < 2) throw new Error('Rectangle ' + id + ' does not have two corner points');
+  if (points.length < 2) throw new Error('Range drawing ' + id + ' does not have two corner points');
   const times = points.map((p) => Number(p.time));
   const prices = points.map((p) => Number(p.price));
-  if ([...times, ...prices].some((n) => !Number.isFinite(n))) throw new Error('Rectangle ' + id + ' has invalid corner points');
+  if ([...times, ...prices].some((n) => !Number.isFinite(n))) throw new Error('Range drawing ' + id + ' has invalid corner points');
   const from = Math.min(...times), to = Math.max(...times);
   const bottom = Math.min(...prices), top = Math.max(...prices);
 
@@ -72,7 +72,7 @@ export async function getRangeReport({ entity_id, _deps } = {}) {
   if (!data) throw new Error('Could not read bars from the chart. It may still be loading.');
   const inside = data.inside || [];
   if (inside.length === 0) {
-    throw new Error('No bars found inside the rectangle (' + iso(from) + ' to ' + iso(to) + '). It may be outside the loaded history; scroll the chart to it first.');
+    throw new Error('No bars found inside the range (' + iso(from) + ' to ' + iso(to) + '). It may be outside the loaded history; scroll the chart to it first.');
   }
 
   const opens = inside[0][1], closeLast = inside[inside.length - 1][4];
@@ -94,7 +94,8 @@ export async function getRangeReport({ entity_id, _deps } = {}) {
   return {
     success: true,
     entity_id: id,
-    other_rectangles: rectangles.map((s) => s.id).filter((other) => other !== id),
+    tool: (listed.shapes || []).find((shape) => shape.id === id)?.name ?? null,
+    other_ranges: ranges.map((s) => s.id).filter((other) => other !== id),
     symbol: state?.symbol ?? null,
     resolution: state?.resolution ?? null,
     period: {
