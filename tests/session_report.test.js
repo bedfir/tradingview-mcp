@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname, resolve } from 'node:path';
+import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSessionReport, saveSessionReport, md } from '../src/core/session_report.js';
 import { createSessionReportCommand } from '../src/cli/commands/session_report.js';
@@ -108,7 +108,7 @@ describe('offline Markdown session report', () => {
 
     const second = join(dir, 'cli.md');
     const files = { 'a.json': capture('DEMO:ES', 0, 100), 'r.json': archive('DEMO:ES') };
-    const command = createSessionReportCommand({ read: p => files[p.split('/').pop()], stat: () => ({ isFile: () => true, size: 10 }) });
+    const command = createSessionReportCommand({ read: p => files[basename(p)], stat: () => ({ isFile: () => true, size: 10 }) });
     const result = command.handler({ output: second, 'generated-at': GENERATED }, [join(dir, 'a.json'), join(dir, 'r.json')]);
     assert.equal(result.success, true);
     assert.equal(result.markdown, undefined);
